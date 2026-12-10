@@ -64,3 +64,19 @@ unzip -q build/guide-inputs/closed-loop-operating-range-6a1c18eb.zip 'study/*' -
 mv build/guide-inputs/study build/guide-inputs/closed-loop-envelope
 uv run --locked --extra sim -m reports.closed_loop_study.customer_guide build/guide-inputs build/customer-guide.html
 ```
+
+## 重跑 2.5 kg 调参对照
+
+按上文准备三个后端和原生 PhysX 驱动，在仓库根目录、单块空闲 GPU 上运行。选一个新目录保存本次测量。首轮每个后端 9 组，另加 3 组精调。程序分别选择约 1 µm 的匹配点，以及首轮四项误差达标且单环境周期中位数最短的点，两组各自重新初始化复测三次。随后用首轮入选参数各跑一次较快的留出轨迹。按同一程序重跑时，接近的墙钟耗时可能改变速度筛选的结果。
+
+```bash
+export PYTHONPATH="$PWD/external/newton-sparse:$PWD"
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+out=build/new-heavy-calibration
+driver=build/closed-loop/physx-fixture-gpu
+.venv/bin/python -P -m reports.closed_loop_study.heavy_tuning "$out" --physx-driver "$driver"
+.venv/bin/python -P -m reports.closed_loop_study.heavy_tuning "$out" --physx-driver "$driver" --confirm
+uv run --locked --extra sim --with pillow --with imageio-ffmpeg -m reports.closed_loop_study.gpu_case_report "$out" --matched-only
+```
+
+`comparison.json` 保存四项门槛、36 组候选（含中断原因）、两种选参结果和独立复测。三次匹配复测的 NPZ 位于 `matched/`，首轮速度入选的复测位于 `heavy/`，留出轨迹位于 `holdout/`。每个完整回合保存逐步目标与实测角（rad）、四个球铰分离与两根杆跨距残差（m）、电机力矩（N·m）、单环境周期（ms）。`matched/*-1.npz` 含动画使用的刚体世界位姿。重建分发版 HTML 时，生成器从输入目录的 `closed-loop-heavy-tuned/` 读取这套记录。

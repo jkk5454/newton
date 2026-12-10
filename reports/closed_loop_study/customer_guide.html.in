@@ -7,11 +7,26 @@ p code{overflow-wrap:anywhere}figure button{margin:6px 0 2px}.matrix>p{overflow-
 </style></head><body>
 <header><div class="wrap hero"><div><h1>通用闭链机构的<br>仿真与控制</h1><p class="names">PhysX GPU · MuJoCo Warp · Newton 块稀疏 VBD</p><p>用固定基座双推杆和四杆台架，比较三种后端如何传力、跟踪目标，以及在载荷和运动频率变化后还能满足哪些精度要求。</p></div><figure class="diagram">@@SCHEME@@<figcaption>双推杆零位投影 · 每个圆点标出转轴或球铰中心</figcaption></figure></div></header>
 <main class="wrap"><nav class="jump" aria-label="报告目录"><a href="#test">重载实测</a><a href="#transmission">传动与闭合</a><a href="#range">工况与容差</a><a href="#choose">三种方案</a><a href="#control">约束与控制用法</a><a href="#data">数据下载</a></nav>
-<section id="test"><h2>同一副双推杆，跟踪与闭合分别测量</h2><p class="lead">2.5 kg 台面上，块稀疏 VBD 的两个轴跟踪误差最小；PhysX GPU 的球铰分离和杆长残差最小。三组电机均未触及 1.2 N·m 限幅。</p>
-<p>在 1 s 内，X 轴从 0° 到 +5.73° 再返回，Y 轴向 −4.01° 往返两次。三个后端共享杆长、质量、惯量、轨迹和控制增益，各自反馈实际状态，独立算出下一步的电机力矩。每组重复 3 次，物理步长和控制周期均为 1 ms。</p>
-<div class="scroll"><table id="heavy"><caption class="visually-hidden">2.5 kg 双推杆，三次回放的跟踪与闭合</caption><thead><tr><th>后端</th><th>X 跟踪 RMS (°)</th><th>Y 跟踪 RMS (°)</th><th>球铰分离峰值 (µm)</th><th>杆长残差峰值 (µm)</th></tr></thead><tbody>@@HEAVY@@</tbody></table></div>
-<figure>@@FILM@@<figcaption><strong>重载同步回放 · 0.2 倍速。</strong> 三列分别取三个后端的第一次回放。观察橙色 A 杆和绿色 B 杆如何共同倾转台面，再看图下方的曲线。竖线指向当前仿真时刻，纵轴放大显示四个球铰中最大的分离量。</figcaption><button type="button" data-playback="2.48" hidden>定位到仿真 0.496 s · 查看台面姿态</button></figure>
-<p class="note">角误差 RMS 为实际角与同一时刻目标角之差的均方根。球铰分离是一个球铰两侧球心的三维距离；杆长残差是两个宿主安装点之间的距离减去名义杆长。表中两项峰值均取绝对值，覆盖 3 次 × 1,000 步，忽略初始化帧。</p><p><strong>同一结果可以支持不同选择。</strong> 例如，仅要求本次重载轨迹的两轴 RMS 各自 ≤ 0.30°，只有块稀疏 VBD 通过；仅要求球铰分离峰值 ≤ 10 µm，只有 PhysX GPU 通过。若同时要求两项，表中三套配置都需继续调整。</p></section>
+<section id="test"><h2>2.5 kg 台面，三种后端能否达到相近的跟踪和闭合精度？</h2>
+<p class="lead">@@MATCHEDOUTCOME@@ @@SPREAD@@</p>
+<p>在 1 s 内，X 轴从 0° 到 +5.73° 再返回，Y 轴向 −4.01° 往返两次。三个后端共享台面、杆长、质量、惯量、轨迹、控制增益和每台电机的 1.2 N·m 限幅。物理步长与控制周期均为 1 ms。每个后端先测 9 组求解参数，再围绕 1 µm 增加 3 组。</p>
+<h3>把球铰和杆长的峰值都对齐到约 1 µm</h3>
+<p>两轴门槛分别为 X RMS ≤ 0.50°、Y RMS ≤ 0.25°。在此基础上，要求两项几何峰值都在 0.5–2 µm 内，选与 1 µm 最接近的配置，再重新初始化复测三次。这组比较回答同等精度下的跟踪表现和单环境计算开销。</p>
+<div class="scroll"><table id="heavy"><caption class="visually-hidden">约 1 µm 匹配配置的三次复测</caption><thead><tr><th>后端</th><th>匹配配置</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰分离峰值 (µm)</th><th>杆长残差峰值 (µm)</th><th>周期 P50 / P95 (ms)</th><th>验收</th></tr></thead><tbody>@@HEAVY@@</tbody></table></div>
+<p class="note">跟踪 RMS 汇总三次运行的 3,000 个物理步，两个几何峰值分别取四个球铰、两根杆跨全部步的最大绝对值。通过要求三次运行各自满足全部条件。计时从每个周期发出控制指令前到新状态同步读回，含控制器、求解和 PhysX 桥接通信。去掉前 100 个周期，分别计算每次的 P50、P95，再将三个 P50、三个 P95 各取中位数。此列衡量单环境墙钟开销。</p>
+
+<p class="note">TGS 两个数分别为位置与速度迭代次数。MuJoCo 的 τ 是点约束时间常数，d₀、d(w) 是阻抗曲线两端的取值，阻尼比固定为 1。VBD 的 k 是结构关节线性刚度，角刚度固定为 10⁵ N·m/rad。若机构有实测柔度，应按测量值建模；此处评估的是理想刚性台架的闭合精度。</p>
+<figure>@@FILM@@<figcaption><strong>约 1 µm 匹配配置的第一次独立复测 · 0.2 倍速。</strong> 橙色 A 杆和绿色 B 杆共同倾转台面。每列标出当前实际角度和最大球铰分离，底部三条曲线共用同一微米刻度。表格还计入其余两次复测。</figcaption><button type="button" data-playback="2.48" hidden>定位到仿真 0.496 s · 查看台面姿态</button></figure>
+<h3>只设精度上限，首轮哪组达标且周期最短？</h3>
+<p>@@OUTCOME@@ 这里保留所有优于 0.5 µm 的结果。首轮 9 组中，凡 X ≤ 0.50°、Y ≤ 0.25°、球铰和杆长各 ≤ 2 µm 都可入选。按单次筛选的周期中位数选取最快者，再用三次独立复测给出下表。接近的耗时可能随机器负载交换顺序。</p>
+<div class="scroll"><table id="fastest"><thead><tr><th>后端</th><th>首轮入选配置</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰 (µm)</th><th>杆长 (µm)</th><th>周期 P50 / P95 (ms)</th><th>验收</th></tr></thead><tbody>@@FASTEST@@</tbody></table></div>
+<p>两张表分别用于估算同精度下的成本，以及判断给定容差后还能得到多大的精度余量。原表中 VBD 的 X RMS 只有 0.137°，同一配置的杆长残差却达到 76.76 µm。提高线性刚度后，VBD 的几何闭合和角度响应都发生变化。跟踪更接近指令，单凭这一项仍无法判断刚体机构的动力学更准确。亚微米数值是仿真内的几何残差，真实机构的柔度和标定误差需要实测。</p>
+<details><summary>保持上述最快达标配置，把两轴频率同时提高 25%</summary><p>X 改为 1.25 Hz，Y 改为 2.50 Hz。保持台面、幅值、周期、增益与限幅，各后端独立运行 1 s。这条轨迹在选参时未使用，每个配置测试一次。</p>
+<div class="scroll"><table id="holdout"><thead><tr><th>后端</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰 (µm)</th><th>杆长 (µm)</th><th>超出原门槛的项目</th></tr></thead><tbody>@@HOLDOUT@@</tbody></table></div></details>
+<details><summary>查看 36 组候选、未完成的配置和调参前的原表</summary><p>每个后端的前 9 行是首轮，最后 3 行用于精调。两轮每组各运行一次。1 µm 匹配从全部 12 组完整且符合精度带的候选中，选球铰、杆长两项相对 1 µm 的最大倍数偏差最小者，分数相同时选周期中位数较短者。角度 RMS 按轴计算实际与目标的同刻差值，球铰分离量取配对球心的三维距离，杆长残差取宿主安装点距离与名义杆长之差。所有配置均按相同物理步采样，初始帧不计入统计。数值异常时记录中断。若某后端全部候选均未达标，则选取四项指标中最大超限倍数最小的完整运行，并在复测表中标明验收结果。</p>
+<div class="scroll"><table id="candidates"><thead><tr><th>后端</th><th>参数</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰 (µm)</th><th>杆长 (µm)</th><th>周期 P50 (ms)</th><th>筛选</th></tr></thead><tbody>@@CANDIDATES@@</tbody></table></div>
+<h3>调参前的起始配置</h3><p>原表使用 TGS 8 + 1、MuJoCo Warp 的 τ = 3 ms 与默认阻抗、VBD 的 k = 10⁵ N/m 与 8 次迭代。保留这些数值便于对照各后端自身的变化。</p>
+<div class="scroll"><table id="initial"><thead><tr><th>后端</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰 (µm)</th><th>杆长 (µm)</th></tr></thead><tbody>@@INITIAL@@</tbody></table></div></details></section>
 <section id="transmission"><h2>机构闭合之后，电机角仍要算对</h2><p class="lead">只要求 X 轴转到 +15°、Y 轴保持 0°，两台电机都要动。按完整几何求解，A、B 的目标分别为 −9.58° 和 +18.91°。若各电机只跟一个输出轴，指令会变成 0° 和 +19.20°，台面便沿 Y 轴偏转。</p>
 <figure>@@MAPFILM@@<figcaption><strong>同机构、同反馈，改变传动换算 · 0.5 倍速。</strong> 左右两边都保留两根杆和四个球铰。蓝色轮廓表示目标台面。看第一段保持时右侧台面偏离轮廓，再读底部橙线的 Y 轴误差；画面右上角显示仿真时间。</figcaption><button type="button" data-playback="1.28" hidden>定位到仿真 0.64 s · 查看首段保持</button></figure>
 <div class="scroll"><table id="mapping"><thead><tr><th>电机角换算</th><th>首段实际 X (°)</th><th>首段实际 Y (°)</th><th>全程 Y 跟踪 RMS (°)</th><th>球铰分离峰值 (µm)</th></tr></thead><tbody>@@MAPPING@@</tbody></table></div>
@@ -19,12 +34,12 @@ p code{overflow-wrap:anywhere}figure button{margin:6px 0 2px}.matrix>p{overflow-
 <details><summary>去掉闭环球铰，或者只保留一个点闭合，会看到什么？</summary><p>在另一组 1 s 双推杆对照中，保留远端球铰时，PhysX 的台面 X/Y 实际行程为 5.74° / 4.08°，最大球心分离为 0.0027 mm。去掉两处远端连接，仍只给电机施力，台面行程为 0° / 0°，原应重合的两个点最远相距 371.4 mm。这个距离描述已断开的传力路径。</p>
 <figure>@@FOURFILM@@<figcaption><strong>平面四杆 · 0.2 倍速。</strong> 橙色曲柄经中间连杆带动绿色摇杆，末端的 <code>tip</code> 和 <code>pin</code> 两点重合便闭合四杆。下方曲线给出这两个点的实际分离。本片左侧使用 Newton 的局部 VBD，右侧为 MuJoCo Warp；上方重载表使用块稀疏 VBD。</figcaption></figure></details></section>
 <section id="range"><h2>载荷与频率变化后，哪些工况仍达标？</h2><p>台面质量 0.25 / 2.5 / 10 kg、X 轴频率 1 / 2 / 4 Hz、物理步长 1 / 2.5 / 5 ms，组合成 27 个工况，Y 轴频率始终为 X 的两倍。每个工况运行 1 s；控制器每 5 ms 更新，两台电机各限幅 1.2 N·m。</p>
-<p class="result"><strong>默认容差下</strong>，PhysX TGS 32 和高线性刚度 VBD 通过了相同的 18 个工况，MuJoCo Warp 请求时间常数 3 ms 时通过 9 个。PhysX TGS 32 在全部 27 点都达到几何闭合要求，剩余 9 点超出角度容差。</p>
+<p class="result"><strong>本节两套预设和默认容差下</strong>，PhysX TGS 32 和高线性刚度 VBD 通过了相同的 18 个工况，MuJoCo Warp 请求时间常数 3 ms 时通过 9 个。PhysX TGS 32 在全部 27 点都达到几何闭合要求，剩余 9 点超出角度容差。</p>
 <h3>按验收容差统计通过点数</h3><p>默认逐轴角度 RMS ≤ 1°、球铰分离峰值 ≤ 0.10 mm、杆长残差峰值 ≤ 0.10 mm。每一行的分母均为 27，三项同时满足计一次通过。</p>
 <form id="limits" class="controls" hidden><label>每轴 RMS 上限 (°)<input id="angle" type="number" value="1" min="0" step="any" required></label><label>球铰上限 (mm)<input id="gap" type="number" value="0.10" min="0" step="any" required></label><label>杆长上限 (mm)<input id="span" type="number" value="0.10" min="0" step="any" required></label><button type="reset">恢复默认容差</button></form><span id="feedback" class="hint" aria-live="polite"></span>
-<div class="scroll"><table id="coverage"><thead><tr><th>后端</th><th>基线通过</th><th>调整后通过</th><th>调整后角度达标</th><th>球铰达标</th><th>杆长达标</th></tr></thead><tbody>@@COVER@@</tbody></table></div>
-<p class="note">PhysX 每个物理步的位置迭代由 8 次增至 32 次，速度迭代保持 1 次。MuJoCo Warp 点约束时间常数由 10 ms 改为请求 3 ms，三个步长下的有效值依次为 3、5、10 ms。VBD 线性刚度由 10⁵ 提至 5×10⁵ N/m，保持 8 次迭代和 10⁵ N·m/rad 角刚度。重载同步动画单独采用 1 ms 控制周期；MuJoCo Warp 在该动画中的时间常数为 3 ms。</p>
-<h3>查看单个工况的调整后结果</h3><div id="point" class="controls" hidden><label>台面质量 (kg)<select id="mass"><option>0.25</option><option selected>2.5</option><option>10</option></select></label><label>X 轴频率 (Hz)<select id="hz"><option>1</option><option selected>2</option><option>4</option></select></label><label>物理步长 (ms)<select id="dt"><option>1</option><option selected>2.5</option><option>5</option></select></label></div>
+<div class="scroll"><table id="coverage"><thead><tr><th>后端</th><th>基线通过</th><th>第二套预设通过</th><th>第二套角度达标</th><th>球铰达标</th><th>杆长达标</th></tr></thead><tbody>@@COVER@@</tbody></table></div>
+<p class="note">PhysX 每个物理步的位置迭代由 8 次增至 32 次，速度迭代保持 1 次。MuJoCo Warp 点约束时间常数由 10 ms 改为请求 3 ms，三个步长下的有效值依次为 3、5、10 ms。VBD 线性刚度由 10⁵ 提至 5×10⁵ N/m，保持 8 次迭代和 10⁵ N·m/rad 角刚度。这组扫描沿用早期的两套配置。首节重载调参采用 1 ms 控制周期，并额外扫描 MuJoCo 阻抗与更高的 VBD 刚度。</p>
+<h3>查看单个工况的第二套预设结果</h3><div id="point" class="controls" hidden><label>台面质量 (kg)<select id="mass"><option>0.25</option><option selected>2.5</option><option>10</option></select></label><label>X 轴频率 (Hz)<select id="hz"><option>1</option><option selected>2</option><option>4</option></select></label><label>物理步长 (ms)<select id="dt"><option>1</option><option selected>2.5</option><option>5</option></select></label></div>
 <p class="note" id="point-label">2.5 kg · X 2 Hz / Y 4 Hz · 物理步长 2.5 ms</p><div class="scroll"><table id="single"><thead><tr><th>后端</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰峰值 (mm)</th><th>杆长峰值 (mm)</th><th>判定 / 超限项</th></tr></thead><tbody>@@ANCHOR@@</tbody></table></div>
 <noscript><p>当前显示默认容差和中载工况。文末 CSV 可查询全部工况。</p></noscript>
 <details><summary>计算代价、重复次数与统计口径</summary><p>同一块 RTX PRO 4500 Blackwell 上，取 2.5 kg、X 2 Hz、物理步长 2.5 ms 的三套<strong>基线</strong>。每次丢弃前 20 个控制周期，统计随后 180 个周期，再取三次重复的中位数。</p>
@@ -54,8 +69,8 @@ for x_ref, xd_ref in trajectory:
     q, qd, gap = plant.observe()</code></pre></details>
 <p class="note">示例覆盖固定基座、重力和每个运动体一个标量关节，电机数等于独立输出数。三后端共同测试的是有限行程旋转关节，无碰撞。球铰分离与杆长残差衡量仿真内的几何一致性；真实杆件挠度、间隙、冲击和有接触任务需另行建模与实测。</p></section>
 <section id="data"><h2>数据与复现</h2><p>本页的图、三段回放和下载文件均已内嵌，可离线打开。实验包包含控制器、台架模型、PhysX 桥接源代码、编译说明，以及工况扫描的 193 份逐步记录。仅复核指标时，可直接使用记录。</p>
-<div class="files"><a download="闭链台架代码与工况数据.zip" href="@@PACKAGE@@">下载代码与工况数据（ZIP）</a><a download="闭链工况逐次结果.csv" href="@@CSV@@">下载 193 回合统计（CSV）</a><a download="闭链对照实验摘要.json" href="@@JSON@@">下载实验摘要（JSON）</a></div>
-<p class="note">GPU 工况使用 NVIDIA RTX PRO 4500 Blackwell Server Edition，MuJoCo / MuJoCo Warp 3.17.0、Warp 1.19.0、PhysX SDK 5.9.2。块稀疏 Newton 运行时提交为 <code>d7349889</code>。实验包的 <code>reports/closed_loop_study/README.md</code> 提供环境配置、复测命令与数据字段定义。</p></section>
+<div class="files"><a download="重载调参与独立复测.csv" href="@@TUNINGCSV@@">下载重载候选、复测与留出结果（CSV）</a><a download="闭链台架代码与工况数据.zip" href="@@PACKAGE@@">下载早期 27 工况代码与记录（ZIP）</a><a download="闭链工况逐次结果.csv" href="@@CSV@@">下载 193 回合统计（CSV）</a><a download="闭链对照实验摘要.json" href="@@JSON@@">下载重载调参、复测及其他实验摘要（JSON）</a></div>
+<p class="note">GPU 工况使用 NVIDIA RTX PRO 4500 Blackwell Server Edition，MuJoCo / MuJoCo Warp 3.17.0、Warp 1.19.0、PhysX SDK 5.9.2。块稀疏 Newton 运行时提交为 <code>d7349889</code>。重载调参与复测的逐步轨迹见分享分支 <code>reports/closed_loop_study/guide-evidence.zip</code> 的 <code>closed-loop-heavy-tuned/</code>。仓库的 <code>closed_loop_control/QUICKSTART.zh-CN.md</code> 提供环境配置、复测命令与数据字段定义。</p></section>
 </main>
 <script id="records" type="application/json">@@GRID@@</script>
 <script>

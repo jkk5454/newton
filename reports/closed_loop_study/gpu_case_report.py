@@ -18,14 +18,15 @@ CASES = {"nominal": "双推杆 · 台面 0.25 kg", "heavy": "双推杆 · 台面
 COLORS = (BLUE, GREEN, ORANGE)
 
 
-def movie(root):
+def movie(root, *, matched=False):
     from PIL import Image, ImageDraw
 
-    traces = [Trace(root / "heavy" / f"{key}-1.npz") for key in ENGINES]
+    traces = [Trace(root / ("matched" if matched else "heavy") / f"{key}-1.npz") for key in ENGINES]
     base = Image.new("RGB", (1200, 600), PAPER)
     draw = ImageDraw.Draw(base)
     text(draw, 24, 8, "台面 2.50 kg · 同一双推杆机构", 30, INK, True)
-    text(draw, 24, 55, "实测刚体位姿   /   1 ms 物理步   /   0.2 倍速", 16, MUTED)
+    subtitle = "约 1 µm 匹配 · 首次独立复测" if matched else "实测刚体位姿"
+    text(draw, 24, 55, subtitle + "   /   1 ms 物理步   /   0.2 倍速", 16, MUTED)
     for col, name in enumerate(ENGINES.values()):
         left = col * 396 + 12
         draw.rounded_rectangle((left, 92, left + 384, 458), radius=9, fill="white", outline="#c6d5cd")
@@ -36,7 +37,7 @@ def movie(root):
     for frac in (0, 1):
         y = y1 - (y1 - y0) * frac
         draw.line([x0, y, x1, y], fill="#cad5cb")
-        text(draw, 72, y, f"{frac * peak:.0f}", 13, MUTED, anchor="rm")
+        text(draw, 72, y, f"{frac * peak:.2f}", 13, MUTED, anchor="rm")
     for tr, color, name, col in zip(traces, COLORS, ENGINES.values(), range(3), strict=True):
         draw.line(
             [(round(x0 + (x1 - x0) * i / 1000), round(y1 - (y1 - y0) * v / peak)) for i, v in enumerate(tr.gap)],
@@ -118,6 +119,8 @@ def report(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
-    folder = parser.parse_args().root
-    movie(folder)
-    report(folder)
+    parser.add_argument("--matched-only", action="store_true", help="Render the 1 µm matched-calibration movie")
+    args = parser.parse_args()
+    movie(args.root, matched=args.matched_only)
+    if not args.matched_only:
+        report(args.root)

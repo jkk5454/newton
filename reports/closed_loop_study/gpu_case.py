@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import shutil
+import time
 import xml.etree.ElementTree as ET
 from importlib.metadata import version
 from pathlib import Path
@@ -39,25 +40,29 @@ def prepare_inputs(root, case):
     return manifest, np.array(FIXTURES[name])
 
 
-def record(manifest, amplitude, backend, driver, repeat):
+def record(manifest, amplitude, backend, driver, repeat, *, configure=None, output_dir=None, frequency_scale=1.0):
     system = Mechanism(manifest)
     dt = system.plant_model.opt.timestep
     count = round(1.0 / dt)
     t = np.arange(count + 1) * dt
-    frequency = 2 * np.pi * np.arange(1, len(amplitude) + 1)
+    frequency = frequency_scale * 2 * np.pi * np.arange(1, len(amplitude) + 1)
     x0 = system.home[system.outputs]
     target = x0 + amplitude * (1 - np.cos(t[:, None] * frequency)) / 2
     speed = amplitude * frequency * np.sin(t[:, None] * frequency) / 2
-    context = open_plant(system, "vbd-sparse" if backend == "sparse" else backend, "cuda:0", physx_driver=driver)
+    if configure is None:
+        context = open_plant(system, "vbd-sparse" if backend == "sparse" else backend, "cuda:0", physx_driver=driver)
+    else:
+        context, applied = configure(system)
     m = system.plant_model
     rods = json.loads(manifest.read_text()).get("rods", [])
     span_pairs = [(m.site(a).id, m.site(b).id) for a, b in (r["sites"] for r in rods)]
     lengths = [r["length"] for r in rods]
     q, gaps, torque, spans = [], [], [], []
     positions, rotations = [], []
+    cycle_ms = []
     with context as plant:
+        coordinates, velocity, gap = plant.observe()
         for i in range(count + 1):
-            coordinates, velocity, gap = plant.observe()
             q.append(coordinates[system.outputs].copy())
             gaps.append(gap.copy())
             if backend == "mjwarp":
@@ -85,22 +90,20 @@ def record(manifest, amplitude, backend, driver, repeat):
                 positions.append(pos)
                 rotations.append(rot)
             if i < count:
+                start = time.perf_counter_ns()
                 effort = system.command(target[i], coordinates, velocity, speed[i])
-                torque.append(effort.copy())
                 plant.step(effort)
-        config = (
-            plant.driver.config
-            if backend == "physx"
-            else (
-                {
-                    "constraint": "connect",
-                    "solref": system.plant_model.eq_solref.tolist(),
-                    "max_iterations": int(system.plant_model.opt.iterations),
-                }
-                if backend == "mjwarp"
-                else {"mode": "block_sparse_joints", "iterations": 8, "linear_ke": 1e5, "angular_ke": 1e5}
-            )
-        )
+                coordinates, velocity, gap = plant.observe()
+                cycle_ms.append((time.perf_counter_ns() - start) / 1e6)
+                torque.append(effort.copy())
+        if configure is not None:
+            config = applied
+        elif backend == "physx":
+            config = plant.driver.config
+        elif backend == "mjwarp":
+            config = {"constraint": "connect", "solref": m.eq_solref.tolist(), "max_iterations": int(m.opt.iterations)}
+        else:
+            config = {"mode": "block_sparse_joints", "iterations": 8, "linear_ke": 1e5, "angular_ke": 1e5}
     q, gaps, torque = map(np.asarray, (q, gaps, torque))
     if not all(np.isfinite(v).all() for v in (q, gaps, torque)):
         raise FloatingPointError(f"Nonfinite state for {manifest}, {backend}")
@@ -123,13 +126,23 @@ def record(manifest, amplitude, backend, driver, repeat):
         }
     )
     np.savez_compressed(
-        manifest.parent / (key + ".npz"), t=t, target=target, q=q, gap=gaps, span=spans, torque=torque, **extra
+        (output_dir or manifest.parent) / (key + ".npz"),
+        t=t,
+        target=target,
+        q=q,
+        gap=gaps,
+        span=spans,
+        torque=torque,
+        cycle_ms=cycle_ms,
+        **extra,
     )
     return {
         "backend": backend,
         "repeat": repeat,
         "settings": config,
         "dt": float(dt),
+        "cycle_median_ms": float(np.median(cycle_ms[100:])),
+        "cycle_p95_ms": float(np.percentile(cycle_ms[100:], 95)),
         "output_rms_deg": np.rad2deg(np.sqrt(np.mean((q[1:] - target[1:]) ** 2, axis=0))).tolist(),
         "max_gap_mm": float(gaps[1:].max() * 1e3),
         "max_abs_span_mm": float(np.abs(spans[1:]).max() * 1e3) if rods else None,
