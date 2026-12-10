@@ -32,3 +32,16 @@ PYTHONPATH="$study_root/newton-sparse-runtime:$study_root" "$study_python" repor
 ```
 
 `data/*.json` 包含步长、模式、峰值位置、发生时间、跟踪 RMS 和电机峰值等摘要。`data/*.npz` 中的 `t` 单位为秒，`q` 和 `target` 为输出角（rad），`gap` 为各安装点对的三维距离（m），`effort` 为电机力矩（N·m）。双杆按 A 输出端、B 输出端、A 电机端、B 电机端排列。可直接用随包采样重建报告，只需对 `study/` 运行最后两条命令。
+
+## 计算时间与资源
+
+沿用上面的 Python 环境和两份 Newton 源码。在 Linux 单卡 CUDA 环境中串行运行，使用 `nvidia-smi` 读取 NVIDIA 驱动统计。用未占用的输出目录保存本次运行。
+
+```sh
+"$study_python" reports/closed_loop_study/run_benchmarks.py --delivery "$study_root/newton-runtime" --sparse "$study_root/newton-sparse-runtime" --output "$study_output/performance"
+"$study_python" reports/closed_loop_study/report.py "$study_output"
+```
+
+每次启动独立进程。比较两组刚度、五档迭代、局部与块稀疏 VBD，并测试交付版和 MuJoCo Warp。每组 VBD 以及 τ=3 ms 的 MuJoCo 配置各运行两次，其余三个 τ 各一次。批次内部以固定随机种子打乱，CPU 端 OpenBLAS 和 OpenMP 各限一个线程。
+
+一次仿真记录 1,000 个物理步，计时从第 101 步开始。用主机墙钟测从指令写入至 GPU 物理步完成的用时，以及含状态回读、安装点检查、控制器和物理步的完整周期。显存字段 `resident_gpu_mib` 为结束时进程在卡上的驻留量，包含 CUDA 上下文与已加载模块。`warp_pool_peak_mib` 只统计 Warp CUDA 内存池所见分配。`rss_peak_mib` 为该进程主存峰值。约 200 ms 采样一次整卡忙碌比例及板卡功率，短周期可能取得较少样本。计时未启用 CUDA Graph，测试为无碰撞的单个固定基座模块。

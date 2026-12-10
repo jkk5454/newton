@@ -82,6 +82,144 @@ def table(head, rows):
     )
 
 
+def performance_section(root):
+    records = [json.loads(p.read_text()) for p in sorted((root / "performance").glob("*.json"))]
+    if not records:
+        return ""
+    groups = {}
+    for row in records:
+        key = (row["mode"], row["stiffness"], row["iterations"], row["tau_ms"])
+        groups.setdefault(key, []).append(row)
+    rows = []
+    for (mode, stiffness, iters, tau), trials in groups.items():
+        row = {"mode": mode, "stiffness": stiffness, "iterations": iters, "tau_ms": tau, "repeats": len(trials)}
+        row["gap"] = max(trial["gap_peak_um"] for trial in trials)
+        row["rms"] = np.max([trial["rms_deg"] for trial in trials], axis=0)
+        for metric in (
+            "physics_median_ms",
+            "cycle_median_ms",
+            "cycle_p95_ms",
+            "resident_gpu_mib",
+            "rss_peak_mib",
+            "cpu_core_equivalents",
+            "board_util_mean_pct",
+            "board_power_mean_w",
+        ):
+            values = [trial[metric] for trial in trials if trial[metric] is not None]
+            row[metric] = np.median(values) if values else np.nan
+        rows.append(row)
+    ordered = {"local": 0, "block_sparse_joints": 1, "delivery": 2, "mjwarp": 3}
+    names = {"local": "实验局部", "block_sparse_joints": "块稀疏", "delivery": "交付版局部", "mjwarp": "MuJoCo Warp"}
+    rows.sort(key=lambda r: (r["stiffness"] or 0, ordered[r["mode"]], r["iterations"], r["tau_ms"] or 0))
+
+    def cost(r):
+        return [f"{r[k]:.2f}" for k in ("physics_median_ms", "cycle_median_ms", "cycle_p95_ms")]
+
+    matches = []
+    selected = {}
+    for stiffness, tolerance in ((20000, 60), (100000, 10)):
+        for mode in ("local", "block_sparse_joints"):
+            feasible = [r for r in rows if r["mode"] == mode and r["stiffness"] == stiffness and r["gap"] <= tolerance]
+            if feasible:
+                best = min(feasible, key=lambda r: r["iterations"])
+                selected[stiffness, mode] = best
+                matches.append(
+                    [
+                        f"{stiffness:g} / {tolerance}",
+                        names[mode],
+                        best["iterations"],
+                        f"{best['gap']:.2f}",
+                        *cost(best),
+                        " / ".join(f"{x:.3f}" for x in best["rms"]),
+                    ]
+                )
+    times = table(
+        [
+            "材料设置 / 容差 (µm)",
+            "模式",
+            "实测最少迭代",
+            "分离量 (µm)",
+            "物理 P50 (ms)",
+            "整周期 P50 (ms)",
+            "整周期 P95 (ms)",
+            "X/Y 跟踪 RMS (°)",
+        ],
+        matches,
+    )
+    explanation = ""
+    if (100000, "local") in selected and (100000, "block_sparse_joints") in selected:
+        local = selected[100000, "local"]
+        sparse = selected[100000, "block_sparse_joints"]
+        explanation = (
+            f"<p><b>在 10 µm 门槛下</b>，局部 {local['iterations']} 次与块稀疏 {sparse['iterations']} 次均达标。"
+            f"按中位耗时，块稀疏的物理步速度为局部的 {local['physics_median_ms'] / sparse['physics_median_ms']:.1f} 倍，"
+            f"完整反馈周期的速度为 {local['cycle_median_ms'] / sparse['cycle_median_ms']:.1f} 倍。</p>"
+        )
+    resource_rows, all_rows = [], []
+    for r in rows:
+        mode = r["mode"]
+        setting = f"τ={r['tau_ms']:g} ms" if mode == "mjwarp" else f"K={r['stiffness']:g}，{r['iterations']} 次"
+        all_rows.append(
+            [names[mode], setting, r["repeats"], f"{r['gap']:.2f}", *cost(r), " / ".join(f"{x:.3f}" for x in r["rms"])]
+        )
+        if (
+            (mode == "mjwarp" and r["tau_ms"] == 3)
+            or mode == "delivery"
+            or (mode in ("block_sparse_joints", "local") and r["stiffness"] == 100000 and r["iterations"] in (1, 20))
+        ):
+            resource_rows.append(
+                [
+                    names[mode] + " · " + setting,
+                    *cost(r),
+                    f"{r['resident_gpu_mib']:.0f}",
+                    f"{r['rss_peak_mib']:.0f}",
+                    f"{r['cpu_core_equivalents']:.2f}",
+                    f"{r['board_util_mean_pct']:.0f}",
+                    f"{r['board_power_mean_w']:.0f}",
+                ]
+            )
+    resources = table(
+        [
+            "配置",
+            "物理 P50 (ms)",
+            "整周期 P50 (ms)",
+            "整周期 P95 (ms)",
+            "进程显存 (MiB)",
+            "主存峰值 (MiB)",
+            "CPU 核当量",
+            "整卡忙碌 (%)",
+            "整卡功率 (W)",
+        ],
+        resource_rows,
+    )
+    all_results = table(
+        [
+            "模式",
+            "设置",
+            "重复",
+            "峰值 (µm)",
+            "物理 P50 (ms)",
+            "整周期 P50 (ms)",
+            "整周期 P95 (ms)",
+            "X/Y 跟踪 RMS (°)",
+        ],
+        all_rows,
+    )
+    return f"""
+<section id="performance"><h2>达到同一闭合容差需要多久</h2>
+<p>按 1、2、4、8、20 次迭代扫描。下面给出各模式在已测试档位中首次满足指定几何峰值的结果。60 µm 与 10 µm 是比较用的示例门槛。跟踪 RMS 另列，可按客户给定的角度容差再筛选。</p>{explanation}{times}
+<p>K 为两项结构参数共同取的数值，线性约束单位 N/m，角向约束单位 N·m/rad。每个同刚度对照使用同一实验分支、闭环分组、重力、限幅和轨迹。块稀疏在一次迭代内同时更新由关节连接的多个刚体，单次成本也会改变。</p>
+<h3>单机构 GPU 运行成本</h3>{resources}
+<p class="note">一张 RTX PRO 4500 Blackwell，CPU 为 AMD EPYC Genoa，BLAS 和 OpenMP 各限一个线程。MuJoCo Warp 的迭代上限为 100，允许提前停止。采用当前 Python 逐步调用方式，未捕获 CUDA Graph。每配置用新进程运行 1,000 步，每步完成后同步 CUDA。误差统计全部物理步，耗时统计最后 900 步，排除首次编译和预热。物理用时含写入电机指令、物理推进和等待完成。整周期另含状态回读、铰点诊断和 CPU 控制。P50/P95 先在单次运行中按步计算，再取重复间中位数。显存是结束时驱动报告的进程驻留量，主存是进程生命周期峰值 RSS。CPU 核当量为进程 CPU 时间除以墙钟时间。整卡利用率、功率每 200 ms 采样，包含设备上的其他负载，无法用于划分单个内核成本。</p>
+<details><summary>查看全部迭代档位与 MuJoCo 时间常数</summary>{all_results}</details></section>
+<section><h2>如何确定客户关节的线性刚度</h2>
+<p>如果目标是复现实物，在腰部或踝部选几个有代表性的姿态，固定执行器，在输出端施加已知力或力矩。测球铰两侧的相对位移，可由铰点局部受力和位移斜率估计方向刚度 K≈ΔF/Δx。往返加载区分间隙、迟滞与弹性。若只能测输出角，只能直接辨识整套机构的等效角刚度 ΔM/Δθ，需要几何雅可比、更多姿态和载荷或局部测量才能分配各铰点参数。</p>
+<p>如果目标是近似理想刚铰，给定工作包络内的铰点反力和该铰点允许分离量，可用 K≈F/δ 选初值。例如单个铰点承受 100 N、允许 50 µm，初值约 2×10⁶ N/m。将实测机构尺寸、载荷、阻尼和时间步长代入，再检验静载、动态跟踪、约束力和控制周期。固定刚度后，将步长减半或增加迭代，对照峰值随求解分辨率的变化。这个数值是算例。当前适配器统一设置多个关节的结构刚度，分关节或分方向的实测刚度需另行映射。可参见<a href="https://arxiv.org/abs/0904.0052">并联机构静刚度分析</a>。</p></section>
+<section><h2>MuJoCo Warp 的时间常数</h2><p>本夹具使用正值 solref。τ 是约束修正位移所用的时间尺度。相同阻抗和阻尼比下，恢复加速度的刚度项与 1/τ² 成正比，阻尼项与 1/τ 成正比。在恒定阻抗与静载近似下，稳态位移与 τ² 成正比。缩短 τ 会减小受载分离，但能否匹配实物还要看其柔顺性。默认 refsafe 对本夹具的 connect 等式施加 τ 有效值 ≥ 2Δt，本次 Δt=1 ms。</p>
+<p><a href="https://mujoco.readthedocs.io/en/stable/modeling.html#solver-parameters">MuJoCo 的参考加速度与时间常数公式</a> · <a href="https://mujoco.readthedocs.io/en/stable/XMLreference.html#option-flag-refsafe">refsafe 参数定义</a></p></section>
+"""
+
+
 def build(root):
     metadata = {
         p.stem.removeprefix("two_rods-"): json.loads(p.read_text()) for p in (root / "data").glob("two_rods-*.json")
@@ -140,9 +278,13 @@ def build(root):
     sparse_summary = "。".join(comparisons)
     if sparse_summary:
         sparse_summary += "。"
+    performance = performance_section(root)
+    performance_link = (
+        '<p><a style="color:white" href="#performance">查看计算时间、资源占用与选参</a></p>' if performance else ""
+    )
     body = f"""
 <header><div class="title"><span>机构仿真 / 闭链传动</span><h1>并联机构的运动与闭合误差</h1>
-<p>同一套传动模型、控制器和目标轨迹，在 Newton VBD 与 MuJoCo Warp 上独立运行。双推杆夹具的两路电机通过球头杆驱动同一个双轴输出台。</p></div></header>
+<p>同一套传动模型、控制器和目标轨迹，在 Newton VBD 与 MuJoCo Warp 上独立运行。双推杆夹具的两路电机通过球头杆驱动同一个双轴输出台。</p>{performance_link}</div></header>
 <main><section><h2>双推杆同步回放</h2>{movie(root, "two_rods")}
 <p class="note">1 秒仿真以 0.2 倍速播放。上方浅色平台随输出体运动，浅灰轮廓标记初始姿态。橙、绿分别为 A、B 推杆。下方灰杆标记两个固定电机轴的位置。平台轮廓和杆宽用于辨认机构，安装点位置、杆件姿态与输出角取自独立仿真。误差曲线取每 1 ms 的数据，视频每 8 ms 取一帧。</p>
 <details><summary>另外两个合成夹具的同步动画</summary><h3>平面四杆</h3>{movie(root, "fourbar")}<h3>相交转轴点约束</h3>{movie(root, "gimbal")}<p class="note">橙绿轮廓用于区分输入端、输出端。点约束夹具的弯折轮廓随刚体姿态绘制。</p></details></section>
@@ -156,7 +298,7 @@ def build(root):
 <p>把重力从 9.81 m/s² 降到零，保持指令和控制增益不变，两个后端的 X / Y 输出差 RMS 从 {comp[0]:.3f}° / {comp[1]:.3f}° 降至 {comp_zero[0]:.3f}° / {comp_zero[1]:.3f}°。这一对照说明载荷影响了两套闭环系统的响应。它不能把全部角度差唯一分解为重力、积分和反馈各自的贡献。</p></section>
 <section><h2>交付版与块稀疏 VBD</h2><p>交付基线使用公开 Newton <code>5e514c60</code> 的逐刚体局部更新，每次按颜色组解各刚体的 6×6 系统。块稀疏对照使用实验分支 <code>d7349889</code>，在同一分支中将全部树关节和闭环球铰分到同一个 articulation。局部与块稀疏模式均使用相同几何、20 次迭代、相同材料和控制器，块稀疏松弛系数为 1。</p>{sparse}
 <p>{sparse_summary}块稀疏模式联立求解同一机构中不同刚体的关节耦合，材料参数仍决定关节的柔顺性。每一对局部与稀疏数据在同一实验分支内比较。交付版的数据另列在前表。</p></section>
-<details><summary>复现实验条件与资料</summary><p>NVIDIA RTX PRO 4500 Blackwell、Warp 1.19.0、MuJoCo / MuJoCo Warp 3.17.0。1 ms 固定步长，共 1,000 步。两个独立反馈回路各自生成电机指令，双杆电机限幅均为 1.2 N·m。计算 RMS 时排除初始帧。最大铰点分离在四个球头和所有完成的物理步中取最大值。各运行的峰值可以落在不同时间或不同球头。测试为固定基座、无碰撞合成夹具，无实体测量。</p>
+{performance}<details><summary>复现实验条件与资料</summary><p>NVIDIA RTX PRO 4500 Blackwell、Warp 1.19.0、MuJoCo / MuJoCo Warp 3.17.0。1 ms 固定步长，共 1,000 步。两个独立反馈回路各自生成电机指令，双杆电机限幅均为 1.2 N·m。计算 RMS 时排除初始帧。最大铰点分离在四个球头和所有完成的物理步中取最大值。各运行的峰值可以落在不同时间或不同球头。测试为固定基座、无碰撞合成夹具，无实体测量。</p>
 <p>代码入口为 <code>reports/closed_loop_study/record.py</code>。校核资料包括 <a href="https://github.com/skulkar22/newton/blob/d734988948883c6db96fb0c00f5b2e0d47e736c5/newton/_src/solvers/vbd/solver_vbd.py#L1221-L1231">实验分支的块稀疏 VBD 实现</a> 和 <a href="https://mujoco.readthedocs.io/en/stable/modeling.html#solver-parameters">MuJoCo 约束参数</a>。</p></details></main>"""
     style = """*{box-sizing:border-box}body{margin:0;font:17px/1.72 system-ui,sans-serif;color:#203736;background:#f6f6f0}
 header{background:#163e39;color:white;padding:38px 7vw}.title,main{max-width:1050px;margin:auto}header span{color:#adcec4;font-size:15px}h1{font-size:clamp(30px,4vw,49px);margin:6px 0 12px;line-height:1.25}header p{margin:0;max-width:820px}main{padding:8px 26px 60px}
