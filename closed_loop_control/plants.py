@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Two independent dynamics implementations of a compiled mechanism."""
 
+from inspect import signature
+
 import numpy as np
 import warp as wp
 
@@ -56,7 +58,9 @@ class PlantMuJoCoWarp:
 
 
 class PlantVBD:
-    def __init__(self, mechanism, device, iterations=20):
+    def __init__(
+        self, mechanism, device, iterations=20, *, linear_stiffness=2e4, angular_stiffness=2e4, articulation_solve=None
+    ):
         import mujoco as mj
 
         self.mechanism = mechanism
@@ -113,8 +117,6 @@ class PlantVBD:
             else:
                 joint = builder.add_joint_fixed(parent, body, parent_xform=transform(m.body_pos[i], m.body_quat[i]))
             groups.setdefault(int(m.body_rootid[i]), []).append(joint)
-        for joints in groups.values():
-            builder.add_articulation(joints)
         for row, pair in enumerate(mechanism.plant_pairs):
             a, b = pair if m.site_bodyid[pair[1]] else pair[::-1]
             builder.add_joint_ball(
@@ -124,10 +126,26 @@ class PlantVBD:
                 child_xform=wp.transform(wp.vec3(*m.site_pos[b]), wp.quat_identity()),
                 label=f"closure_{row}",
             )
+        solver_options = {}
+        if articulation_solve is None:
+            for joints in groups.values():
+                builder.add_articulation(joints)
+        else:
+            if "rigid_articulation_solve" not in signature(newton.solvers.SolverVBD).parameters:
+                raise ValueError("Explicit articulation modes require the rigid-vbd-integration experiment branch")
+            if articulation_solve not in ("local", "block_sparse_joints"):
+                raise ValueError(f"Unexpected articulation mode {articulation_solve!r}")
+            # The comparison fork factors each declared articulation, including its loop edges.
+            builder.add_articulation(list(range(builder.joint_count)), allow_closed_loops=True)
+            solver_options = {"rigid_articulation_solve": articulation_solve, "rigid_articulation_relaxation": 1.0}
         builder.color()
         self.model = builder.finalize(device=device)
         self.solver = newton.solvers.SolverVBD(
-            self.model, iterations=iterations, rigid_joint_linear_ke=2e4, rigid_joint_angular_ke=2e4
+            self.model,
+            iterations=iterations,
+            rigid_joint_linear_ke=linear_stiffness,
+            rigid_joint_angular_ke=angular_stiffness,
+            **solver_options,
         )
         self.state, self.next_state = self.model.state(), self.model.state()
         self.control = self.model.control()
