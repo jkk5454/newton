@@ -181,6 +181,18 @@
           padding-right: 14px;
         }
       }
+      .choices { display:flex; flex-wrap:wrap; gap:10px 22px; margin-bottom:12px }
+      #explorer fieldset { border:0; padding:0; margin:0; min-width:0 }
+      #explorer legend {font-weight:600; margin-bottom:4px}
+      #explorer fieldset label { display:inline-flex; gap:4px; align-items:center; margin:0 4px 3px 0; padding:3px 6px; border-radius:4px; cursor:pointer }
+      #explorer fieldset label:has(:checked) {background:#d8e9e2}
+      #explorer input[type=radio] {width:auto; accent-color:#176b61}
+      .case-matrix th, .case-matrix td {text-align:center;padding:0}
+      .case-matrix th, .case-matrix label span > span {padding:5px 2px}
+      .case-matrix label, .case-matrix label span {display:block;cursor:pointer}
+      .point-options {margin:8px 0}
+      .case-results td:nth-child(2) {text-align:left}
+      /* explorer choices */
     </style>
   </head>
   <body>
@@ -199,6 +211,16 @@
         每个后端独立驱动同一双轴机构。三档台面质量、三档轨迹频率与三档物理步长完全交叉。控制器始终每
         5 ms 更新一次，主网格内两台电机各限幅 1.2 N·m。默认要求两轴各自 RMS ≤ 1°、四个球铰峰值分离 ≤ 0.10 mm、两根杆的峰值长度残差 ≤ 0.10 mm。
       </p>
+      <section id="explorer" aria-label="工况对照">
+        <h2>点选工况，比较三个后端</h2>
+        <div class="choices"><!--explorer-controls--></div>
+        <p class="hint">每格显示较差轴的 RMS（°）。✓ 表示两轴和所选几何指标均达标。X 轴频率列为 1、2、4 Hz，Y 轴频率翻倍。点任一格，下表会列出同一工况的基线与调参结果。</p>
+        <!--explorer-grids-->
+        <details class="point-options"><summary>按质量和频率选择工况</summary><!--explorer-points--></details>
+        <div class="case-results"><!--explorer-cases--></div>
+        <p class="hint">“角度”表示至少一轴 RMS 超过 1°。“球铰”和“杆长”分别表示球头分离峰值和杆长残差峰值超限。周期为这一次运行的单环境墙钟中位数，含控制、物理子步及同步读回。</p>
+      </section>
+      <details id="advanced"><summary>27 个工况的汇总与矩阵<span hidden data-interactive> · 自定义三项容差与指标</span></summary>
       <div class="filters" hidden data-interactive>
         <label
           >逐轴 RMS 上限 (°)<input
@@ -223,7 +245,7 @@
             value=".1"
         /></label>
       </div>
-      <p class="hint" id="preview-note">下表按默认容差统计。可在页末按后端展开全部运行明细。</p>
+      <p class="hint" id="preview-note">本节按默认容差统计。上方交互表可以切换工况和预置容差，页末可按后端展开全部运行明细。</p>
       <div class="table" id="overview"><!--overview--></div>
       <p id="coverage"><!--coverage--></p>
       <p class="summary" id="counts"><!--counts--></p>
@@ -266,8 +288,10 @@
         RMS。四个球铰与两根杆取每个物理步采样的绝对峰值，切换步长会改变采样密度。数据包同时保存
         5 ms 对齐的峰值。饱和比例按至少一台电机达到力矩上限的控制周期计算。
       </p>
+      </details>
       <h2>保持工况，单独改变一个参数</h2>
       <p id="example"><!--example--></p>
+      <p>PhysX 的固定基座关节树通过两处额外球铰闭环。MuJoCo Warp 通过 connect 等式纠正球铰锚点偏差，时间常数越长，纠偏越慢。块稀疏 VBD 同时约束关节，线性刚度控制平移约束对偏差的响应。此处的三套参数没有按同一实测柔度或相同计算预算标定。通过数衡量这套控制器在给定容差下覆盖的工况，真机保真度需要实测载荷与轨迹对照。</p>
       <div class="filters" hidden data-interactive>
         <label
           >工况<select id="anchor">
@@ -553,7 +577,7 @@
           refresh();
         }
       });
-      for (const el of document.querySelectorAll("select,input"))
+      for (const el of document.querySelectorAll("[data-interactive] select, [data-interactive] input"))
         el.addEventListener("input", refresh);
       refresh();
       for (const el of document.querySelectorAll("[data-interactive]")) el.hidden = false;

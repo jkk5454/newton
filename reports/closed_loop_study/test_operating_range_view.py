@@ -41,6 +41,13 @@ class TestOperatingRangeView(unittest.TestCase):
         body = render({"rows": rows}, aggregate(rows)).split("<script", 1)[0]
         self.assertEqual(body.count("<td>0/27</td>"), 6)
         self.assertEqual(body.count('class="mini"'), 3)
+        explorer = body.split('<section id="explorer"', 1)[1].split("</section>", 1)[0]
+        self.assertEqual(explorer.count('class="case-matrix"'), 18)
+        self.assertEqual(explorer.count("<article data-step="), 27)
+        for point in range(9):
+            self.assertIn(f'id="pick-point-{point}"', explorer)
+            self.assertEqual(explorer.count(f'for="pick-point-{point}"'), 18)
+        self.assertIn('<span data-gate="0">杆长</span><span data-gate="1">通过</span>', explorer)
         self.assertIn("<td>0.0625</td><td>0.1250</td>", body)
         self.assertIn("<td>2.00</td><td>3.00</td><td>256</td><td>512</td>", body)
         index = body.split('id="run-index">', 1)[1].split("</section>", 1)[0]
