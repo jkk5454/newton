@@ -21,6 +21,7 @@ from reports.closed_loop_study.operating_range_design import (
     THRESHOLDS,
     jobs,
 )
+from reports.closed_loop_study.operating_range_view import render
 
 
 def verify(root, rows):
@@ -183,10 +184,7 @@ def build(root):
                     "failure": (r["failure"] or {}).get("kind", ""),
                 }
             )
-    page = Path(__file__).with_name("operating_range.html").read_text()
-    (root / "三后端闭链参数范围.html").write_text(
-        page.replace("__DATA__", json.dumps(data, ensure_ascii=False, allow_nan=False).replace("</", "<\\/"))
-    )
+    (root / "三后端闭链参数范围.html").write_text(render(data, overview))
     return overview
 
 
