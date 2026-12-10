@@ -3,17 +3,46 @@
 
 import argparse
 import json
+from contextlib import nullcontext
 from pathlib import Path
 
 import numpy as np
 
 from .control import Mechanism, vector
+from .physx import PlantPhysX
 from .plants import PlantMuJoCoWarp, PlantVBD
 
 
-def run(manifest, backend, device, amplitude, seconds):
+def open_plant(system, backend, device, *, physx_driver=None):
+    """Open a dynamics backend that consumes the shared controller's motor efforts."""
+    if backend == "physx":
+        if physx_driver is None or device not in ("cpu", "cuda:0"):
+            raise ValueError("Specify the native PhysX driver and device cpu or cuda:0")
+        return PlantPhysX(system, physx_driver, gpu_iterations=8 if device == "cuda:0" else None)
+    elif backend == "vbd-sparse":
+        return nullcontext(
+            PlantVBD(
+                system,
+                device,
+                iterations=8,
+                linear_stiffness=1e5,
+                angular_stiffness=1e5,
+                articulation_solve="block_sparse_joints",
+            )
+        )
+    elif backend in ("vbd", "mjwarp"):
+        return nullcontext((PlantVBD if backend == "vbd" else PlantMuJoCoWarp)(system, device))
+    else:
+        raise ValueError(f"Unknown backend {backend!r}")
+
+
+def run(manifest, backend, device, amplitude, seconds, *, physx_driver=None):
     system = Mechanism(manifest)
-    plant = (PlantVBD if backend == "vbd" else PlantMuJoCoWarp)(system, device)
+    with open_plant(system, backend, device, physx_driver=physx_driver) as plant:
+        return _run_trajectory(system, plant, backend, device, amplitude, seconds)
+
+
+def _run_trajectory(system, plant, backend, device, amplitude, seconds):
     amplitude = vector(amplitude, len(system.outputs))
     if not np.isfinite(seconds) or seconds <= 0:
         raise ValueError("Duration must be positive")
@@ -60,12 +89,15 @@ def run(manifest, backend, device, amplitude, seconds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
-    parser.add_argument("--backend", choices=("vbd", "mjwarp"), required=True)
+    parser.add_argument("--backend", choices=("vbd", "vbd-sparse", "mjwarp", "physx"), required=True)
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--amplitude", type=float, nargs="+", required=True)
+    parser.add_argument("--physx-driver", type=Path, help="Compiled native SDK bridge for --backend physx")
     parser.add_argument("--seconds", type=float, default=1.0)
     args = parser.parse_args()
-    metrics, _ = run(args.manifest, args.backend, args.device, args.amplitude, args.seconds)
+    metrics, _ = run(
+        args.manifest, args.backend, args.device, args.amplitude, args.seconds, physx_driver=args.physx_driver
+    )
     print(json.dumps(metrics, indent=2))
 
 

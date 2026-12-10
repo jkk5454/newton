@@ -3,7 +3,6 @@
 
 import argparse
 import json
-import subprocess
 from contextlib import nullcontext
 from pathlib import Path
 
@@ -12,92 +11,11 @@ import warp as wp
 
 import newton
 from closed_loop_control.control import Mechanism
+from closed_loop_control.physx import PhysXFixture
 from closed_loop_control.plants import PlantVBD, rotation
 from closed_loop_control.verify import FIXTURES
 
 FIXTURE = Path(__file__).resolve().parents[2] / "closed_loop_control/fixtures/two_rods.json"
-
-
-class PhysXFixture:
-    """Drive the isolated native SDK process for the two-rod fixture."""
-
-    def __init__(self, mechanism, executable, closed, *, output_fk=False):
-        import mujoco as mj
-
-        m = mechanism.plant_model
-        bodies = list(range(1, m.nbody))
-        driver = [str(executable)]
-        if output_fk:
-            # This fixture's output gimbal is a complete two-hinge subtree rooted at the base.
-            bodies = [int(m.jnt_bodyid[m.joint(mechanism.model.joint(i).name).id]) for i in mechanism.outputs]
-            if closed or bodies != [1, 2] or m.body_parentid[bodies].tolist() != [0, 1]:
-                raise ValueError("Expected the two-hinge output tree for forward kinematics")
-            driver.append("--fk")
-        self.body_count = len(bodies) + 1
-        rows = [[len(bodies), len(mechanism.plant_pairs) if closed else 0, m.opt.timestep, *m.opt.gravity]]
-        names = []
-        for body in bodies:
-            j = m.body_jntadr[body]
-            ball = m.jnt_type[j] == mj.mjtJoint.mjJNT_BALL
-            if not ball:
-                names.append(m.joint(j).name)
-            rows.append(
-                [
-                    m.body_parentid[body],
-                    int(ball),
-                    m.body_mass[body],
-                    *m.jnt_range[j],
-                    *m.body_pos[body],
-                    *np.roll(m.body_quat[body], -1),
-                    *m.body_ipos[body],
-                    *np.roll(m.body_iquat[body], -1),
-                    *m.body_inertia[body],
-                    *m.jnt_pos[j],
-                    *m.jnt_axis[j],
-                ]
-            )
-        if closed:
-            for a, b in mechanism.plant_pairs:
-                rows.append([m.site_bodyid[a], m.site_bodyid[b], *m.site_pos[a], *m.site_pos[b]])
-        self.order = [mechanism.model.joint(name).id for name in names]
-        self.process = subprocess.Popen(driver, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-        self.process.stdin.writelines(" ".join(map(str, r)) + "\n" for r in rows)
-        self.process.stdin.flush()
-        self.config = self.process.stdout.readline().strip()
-        if not self.config or (output_fk and not self.config.endswith(" FK")):
-            self.close()
-            raise RuntimeError("PhysX driver configuration mismatch; rebuild the fixture driver")
-
-    def observe(self):
-        row = np.fromstring(self.process.stdout.readline(), sep=" ")
-        n = len(self.order)
-        if row.size != 2 * n + 7 * self.body_count:
-            raise ValueError("Invalid or truncated PhysX state")
-        state = np.empty((n, 2))
-        state[self.order] = row[: 2 * n].reshape(n, 2)
-        return state[:, 0], state[:, 1], row[2 * n :].reshape(-1, 7)
-
-    def step(self, effort):
-        self._send(effort)
-
-    def set_coordinates(self, angles):
-        self._send(angles)
-
-    def _send(self, values):
-        self.process.stdin.write(" ".join(map(str, values[self.order])) + "\n")
-        self.process.stdin.flush()
-
-    def close(self):
-        self.process.stdin.close()
-        self.process.stdout.close()
-        if self.process.wait(timeout=10):
-            raise RuntimeError("PhysX simulation exited with an error")
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        self.close()
 
 
 class NewtonFixture:

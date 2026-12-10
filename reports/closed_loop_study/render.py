@@ -78,7 +78,7 @@ class Scene:
         self.draw.polygon(points, fill=fill)
         self.draw.line([*points, points[0]], fill=INK, width=2)
 
-    def draw_mechanism(self, tr, i):
+    def draw_mechanism(self, tr, i, *, scale_origin=None):
         def site(name):
             return tr.sites[name][i]
 
@@ -135,7 +135,7 @@ class Scene:
                 self.pin(tip, color)
             self.pin(body("output_ring"), PAPER)
         # The scale bar lies in the image plane.
-        x, y = self.left + 26, 469
+        x, y = (self.left + 26, 469) if scale_origin is None else scale_origin
         self.draw.line((x, y, x + round(0.05 * self.scale), y), fill=MUTED, width=3)
         text(self.draw, x, y - 21, "50 mm", 13, MUTED)
 

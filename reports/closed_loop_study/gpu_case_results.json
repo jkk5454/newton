@@ -1,0 +1,619 @@
+{
+  "gpu": "NVIDIA RTX PRO 4500 Blackwell Server Edition",
+  "versions": {
+    "mujoco": "3.17.0",
+    "mujoco-warp": "3.17.0",
+    "warp-lang": "1.19.0"
+  },
+  "cases": {
+    "nominal": {
+      "manifest_sha256": "a9db7dde28b70b02356462ae1fade508ed472acedd023df2c1b377c0f364cfb1",
+      "xml_sha256": "0377204c894c23220c7bf2f989f932993093811f8e4d798fd0193b2c864bd10f",
+      "rows": [
+        {
+          "backend": "physx",
+          "repeat": 1,
+          "settings": "5.9.2 TGS 8 1 GPU",
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.3661594676742668,
+            0.11318788326661568
+          ],
+          "max_gap_mm": 0.0010519735229327348,
+          "max_abs_span_mm": 0.0003242652319712658,
+          "effort_peak_nm": [
+            0.05608039496929609,
+            0.05197342155541222
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "physx",
+          "repeat": 2,
+          "settings": "5.9.2 TGS 8 1 GPU",
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.3661594676742668,
+            0.11318788326661568
+          ],
+          "max_gap_mm": 0.0010519735229327348,
+          "max_abs_span_mm": 0.0003242652319712658,
+          "effort_peak_nm": [
+            0.05608039496929609,
+            0.05197342155541222
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "physx",
+          "repeat": 3,
+          "settings": "5.9.2 TGS 8 1 GPU",
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.3661594676742668,
+            0.11318788326661568
+          ],
+          "max_gap_mm": 0.0010519735229327348,
+          "max_abs_span_mm": 0.0003242652319712658,
+          "effort_peak_nm": [
+            0.05608039496929609,
+            0.05197342155541222
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "mjwarp",
+          "repeat": 1,
+          "settings": {
+            "constraint": "connect",
+            "solref": [
+              [
+                0.003,
+                1.0
+              ],
+              [
+                0.003,
+                1.0
+              ]
+            ],
+            "max_iterations": 100
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.36865833483647953,
+            0.1148905170690527
+          ],
+          "max_gap_mm": 0.004278492648154497,
+          "max_abs_span_mm": 0.003940943789471074,
+          "effort_peak_nm": [
+            0.05617404774055828,
+            0.05175434466030298
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "mjwarp",
+          "repeat": 2,
+          "settings": {
+            "constraint": "connect",
+            "solref": [
+              [
+                0.003,
+                1.0
+              ],
+              [
+                0.003,
+                1.0
+              ]
+            ],
+            "max_iterations": 100
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.36865833483647953,
+            0.1148905170690527
+          ],
+          "max_gap_mm": 0.004278492648154497,
+          "max_abs_span_mm": 0.003940943789471074,
+          "effort_peak_nm": [
+            0.05617404774055828,
+            0.05175434466030298
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "mjwarp",
+          "repeat": 3,
+          "settings": {
+            "constraint": "connect",
+            "solref": [
+              [
+                0.003,
+                1.0
+              ],
+              [
+                0.003,
+                1.0
+              ]
+            ],
+            "max_iterations": 100
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.36865833483647953,
+            0.1148905170690527
+          ],
+          "max_gap_mm": 0.004278492648154497,
+          "max_abs_span_mm": 0.003940943789471074,
+          "effort_peak_nm": [
+            0.05617404774055828,
+            0.05175434466030298
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "sparse",
+          "repeat": 1,
+          "settings": {
+            "mode": "block_sparse_joints",
+            "iterations": 8,
+            "linear_ke": 100000.0,
+            "angular_ke": 100000.0
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.3377684812755074,
+            0.103433391181525
+          ],
+          "max_gap_mm": 0.007620371414743698,
+          "max_abs_span_mm": 0.01138751085916212,
+          "effort_peak_nm": [
+            0.06144979372388612,
+            0.05937561542034635
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "sparse",
+          "repeat": 2,
+          "settings": {
+            "mode": "block_sparse_joints",
+            "iterations": 8,
+            "linear_ke": 100000.0,
+            "angular_ke": 100000.0
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.3377684812755074,
+            0.103433391181525
+          ],
+          "max_gap_mm": 0.007620371414743698,
+          "max_abs_span_mm": 0.01138751085916212,
+          "effort_peak_nm": [
+            0.06144979372388612,
+            0.05937561542034635
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "sparse",
+          "repeat": 3,
+          "settings": {
+            "mode": "block_sparse_joints",
+            "iterations": 8,
+            "linear_ke": 100000.0,
+            "angular_ke": 100000.0
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.3377684812755074,
+            0.103433391181525
+          ],
+          "max_gap_mm": 0.007620371414743698,
+          "max_abs_span_mm": 0.01138751085916212,
+          "effort_peak_nm": [
+            0.06144979372388612,
+            0.05937561542034635
+          ],
+          "saturated_steps": 0
+        }
+      ]
+    },
+    "heavy": {
+      "manifest_sha256": "a9db7dde28b70b02356462ae1fade508ed472acedd023df2c1b377c0f364cfb1",
+      "xml_sha256": "0286cc30a83c4a62917e5dbedbf5f09130491b8fe2eea80a7214337951658399",
+      "rows": [
+        {
+          "backend": "physx",
+          "repeat": 1,
+          "settings": "5.9.2 TGS 8 1 GPU",
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.44979774456734084,
+            0.21416264816802275
+          ],
+          "max_gap_mm": 0.001905931770905282,
+          "max_abs_span_mm": 0.001156924914286206,
+          "effort_peak_nm": [
+            0.11201347599954707,
+            0.07862116537685201
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "physx",
+          "repeat": 2,
+          "settings": "5.9.2 TGS 8 1 GPU",
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.44979774456734084,
+            0.21416264816802275
+          ],
+          "max_gap_mm": 0.001905931770905282,
+          "max_abs_span_mm": 0.001156924914286206,
+          "effort_peak_nm": [
+            0.11201347599954707,
+            0.07862116537685201
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "physx",
+          "repeat": 3,
+          "settings": "5.9.2 TGS 8 1 GPU",
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.44979774456734084,
+            0.21416264816802275
+          ],
+          "max_gap_mm": 0.001905931770905282,
+          "max_abs_span_mm": 0.001156924914286206,
+          "effort_peak_nm": [
+            0.11201347599954707,
+            0.07862116537685201
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "mjwarp",
+          "repeat": 1,
+          "settings": {
+            "constraint": "connect",
+            "solref": [
+              [
+                0.003,
+                1.0
+              ],
+              [
+                0.003,
+                1.0
+              ]
+            ],
+            "max_iterations": 100
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.4667557258569846,
+            0.24179269265579068
+          ],
+          "max_gap_mm": 0.02520344778895378,
+          "max_abs_span_mm": 0.025151681389418146,
+          "effort_peak_nm": [
+            0.11210396006636242,
+            0.07792714243211027
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "mjwarp",
+          "repeat": 2,
+          "settings": {
+            "constraint": "connect",
+            "solref": [
+              [
+                0.003,
+                1.0
+              ],
+              [
+                0.003,
+                1.0
+              ]
+            ],
+            "max_iterations": 100
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.4667557258569846,
+            0.24179269265579068
+          ],
+          "max_gap_mm": 0.02520344778895378,
+          "max_abs_span_mm": 0.025151681389418146,
+          "effort_peak_nm": [
+            0.11210396006636242,
+            0.07792714243211027
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "mjwarp",
+          "repeat": 3,
+          "settings": {
+            "constraint": "connect",
+            "solref": [
+              [
+                0.003,
+                1.0
+              ],
+              [
+                0.003,
+                1.0
+              ]
+            ],
+            "max_iterations": 100
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.4667557258569846,
+            0.24179269265579068
+          ],
+          "max_gap_mm": 0.02520344778895378,
+          "max_abs_span_mm": 0.025151681389418146,
+          "effort_peak_nm": [
+            0.11210396006636242,
+            0.07792714243211027
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "sparse",
+          "repeat": 1,
+          "settings": {
+            "mode": "block_sparse_joints",
+            "iterations": 8,
+            "linear_ke": 100000.0,
+            "angular_ke": 100000.0
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.13718888472213983,
+            0.18813960141465533
+          ],
+          "max_gap_mm": 0.040057013829732736,
+          "max_abs_span_mm": 0.07675869913886801,
+          "effort_peak_nm": [
+            0.1985940164955733,
+            0.18685642022507562
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "sparse",
+          "repeat": 2,
+          "settings": {
+            "mode": "block_sparse_joints",
+            "iterations": 8,
+            "linear_ke": 100000.0,
+            "angular_ke": 100000.0
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.13718888472213983,
+            0.18813960141465533
+          ],
+          "max_gap_mm": 0.040057013829732736,
+          "max_abs_span_mm": 0.07675869913886801,
+          "effort_peak_nm": [
+            0.1985940164955733,
+            0.18685642022507562
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "sparse",
+          "repeat": 3,
+          "settings": {
+            "mode": "block_sparse_joints",
+            "iterations": 8,
+            "linear_ke": 100000.0,
+            "angular_ke": 100000.0
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.13718888472213983,
+            0.18813960141465533
+          ],
+          "max_gap_mm": 0.040057013829732736,
+          "max_abs_span_mm": 0.07675869913886801,
+          "effort_peak_nm": [
+            0.1985940164955733,
+            0.18685642022507562
+          ],
+          "saturated_steps": 0
+        }
+      ]
+    },
+    "fourbar": {
+      "manifest_sha256": "6b5a3610e8d6b5f0ed863fead1b4e988cdd2af84914391b6712af30bd5f69e67",
+      "xml_sha256": "f3cee0e048a6d253bd5d33384825cda0805eadde61cf2b60e7d1df9997e7d0f0",
+      "rows": [
+        {
+          "backend": "physx",
+          "repeat": 1,
+          "settings": "5.9.2 TGS 8 1 GPU",
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.19247960618245985
+          ],
+          "max_gap_mm": 0.0002242519006693343,
+          "max_abs_span_mm": null,
+          "effort_peak_nm": [
+            0.0469124711159692
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "physx",
+          "repeat": 2,
+          "settings": "5.9.2 TGS 8 1 GPU",
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.19247960618245985
+          ],
+          "max_gap_mm": 0.0002242519006693343,
+          "max_abs_span_mm": null,
+          "effort_peak_nm": [
+            0.0469124711159692
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "physx",
+          "repeat": 3,
+          "settings": "5.9.2 TGS 8 1 GPU",
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.19247960618245985
+          ],
+          "max_gap_mm": 0.0002242519006693343,
+          "max_abs_span_mm": null,
+          "effort_peak_nm": [
+            0.0469124711159692
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "mjwarp",
+          "repeat": 1,
+          "settings": {
+            "constraint": "connect",
+            "solref": [
+              [
+                0.003,
+                1.0
+              ]
+            ],
+            "max_iterations": 100
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.1927081335387238
+          ],
+          "max_gap_mm": 0.002632755320519209,
+          "max_abs_span_mm": null,
+          "effort_peak_nm": [
+            0.046912623185051
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "mjwarp",
+          "repeat": 2,
+          "settings": {
+            "constraint": "connect",
+            "solref": [
+              [
+                0.003,
+                1.0
+              ]
+            ],
+            "max_iterations": 100
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.1927081335387238
+          ],
+          "max_gap_mm": 0.002632755320519209,
+          "max_abs_span_mm": null,
+          "effort_peak_nm": [
+            0.046912623185051
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "mjwarp",
+          "repeat": 3,
+          "settings": {
+            "constraint": "connect",
+            "solref": [
+              [
+                0.003,
+                1.0
+              ]
+            ],
+            "max_iterations": 100
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.1927081335387238
+          ],
+          "max_gap_mm": 0.002632755320519209,
+          "max_abs_span_mm": null,
+          "effort_peak_nm": [
+            0.046912623185051
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "sparse",
+          "repeat": 1,
+          "settings": {
+            "mode": "block_sparse_joints",
+            "iterations": 8,
+            "linear_ke": 100000.0,
+            "angular_ke": 100000.0
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.195739524325511
+          ],
+          "max_gap_mm": 0.011811334873699078,
+          "max_abs_span_mm": null,
+          "effort_peak_nm": [
+            0.04693193804527346
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "sparse",
+          "repeat": 2,
+          "settings": {
+            "mode": "block_sparse_joints",
+            "iterations": 8,
+            "linear_ke": 100000.0,
+            "angular_ke": 100000.0
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.195739524325511
+          ],
+          "max_gap_mm": 0.011811334873699078,
+          "max_abs_span_mm": null,
+          "effort_peak_nm": [
+            0.04693193804527346
+          ],
+          "saturated_steps": 0
+        },
+        {
+          "backend": "sparse",
+          "repeat": 3,
+          "settings": {
+            "mode": "block_sparse_joints",
+            "iterations": 8,
+            "linear_ke": 100000.0,
+            "angular_ke": 100000.0
+          },
+          "dt": 0.001,
+          "output_rms_deg": [
+            0.195739524325511
+          ],
+          "max_gap_mm": 0.011811334873699078,
+          "max_abs_span_mm": null,
+          "effort_peak_nm": [
+            0.04693193804527346
+          ],
+          "saturated_steps": 0
+        }
+      ]
+    }
+  }
+}

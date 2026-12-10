@@ -82,3 +82,27 @@ PhysX 每步从 SDK 的缩减坐标关节读取角度、速度，按各刚体实
 ```
 
 `serial-mapping/results.json` 汇总两组实验。`modes` 内的 `first_hold_deg` 为首段保持后半程 (0.57, 0.70] s 的实测输出均值；`site_peak_mm` 为两个台面安装点相对目标位置的最大偏移；`gap_peak_um` 为四个球铰的最大锚点分离。`same_encoder` 给出三种换算的估计误差。`serial-mapping/encoders.npz` 保留相同时间和电机读数、闭链实际输出及三组串联模型回读角，其余三个 NPZ 保留各自的命令目标、实测角、力矩、闭合及台面误差和用于回放的刚体位姿。逐步数据每 1 ms 采样，角度为 rad、距离为 m，动画位姿每 20 ms 采样。报告开头可直接播放对照，也可单独打开 `serial-mapping.mp4`。
+
+## 三后端 GPU 台架案例
+
+同一个控制器和清单分别交给原生 PhysX GPU、MuJoCo Warp 和块稀疏 VBD。台面标称 0.25 kg，重载组把台面质量和三个主惯量放大 10 倍。补充的单轴平面四杆沿用同一入口。每组在同一块 GPU 独立运行三次，1 ms 控制周期、1 s 重力轨迹。测量三个后端各自真实的刚体位姿、球铰锚点分离、双推杆两端宿主安装点跨距与名义长度的差，以及输出角跟踪 RMS 和实际电机力矩。程序验证每一个锚点残差。双推杆杆体和惯量在三个模型中均保留。
+
+从交付包根目录运行。沿用前述 Python 环境、固定版本的稀疏 Newton 源码和 Linux 原生 PhysX SDK。将 `CUDA_INCLUDE` 指向含 cuda.h 的目录，`PHYSX_SDK` 指向 SDK 根目录。GPU 静态桥接需要配套的运行时动态库和 NVIDIA 驱动。
+
+```sh
+libdir="$PHYSX_SDK/bin/linux.x86_64/checked"
+export LD_LIBRARY_PATH="$libdir:${LD_LIBRARY_PATH:-}"
+g++ -std=c++17 -O2 -DNDEBUG -DPX_PHYSX_STATIC_LIB -DCLOSED_LOOP_PHYSX_GPU \
+    -I"$PHYSX_SDK/include" -I"$CUDA_INCLUDE" reports/closed_loop_study/physx_fixture.cpp \
+    -L"$libdir" -Wl,-rpath,"$libdir" -Wl,--start-group -lPhysXExtensions_static_64 \
+    -lPhysX_static_64 -lPhysXCommon_static_64 -lPhysXFoundation_static_64 \
+    -lPhysXPvdSDK_static_64 -lPhysXCooking_static_64 -Wl,--end-group \
+    -ldl -lpthread -o physx-fixture-gpu
+export PYTHONPATH="$study_root/newton-sparse-runtime:$study_root"
+"$study_python" reports/closed_loop_study/gpu_case.py my-gpu-case --physx-driver ./physx-fixture-gpu
+"$study_python" reports/closed_loop_study/gpu_case_report.py my-gpu-case
+```
+
+打开输出目录中的 `三后端闭链控制案例.html`。GPU 上 PhysX TGS 使用 8 次位置及 1 次速度迭代，块稀疏 VBD 使用 8 次迭代及 10⁵ N/m 的线性刚度和 10⁵ N·m/rad 的角刚度，MuJoCo Warp 使用 3 ms 的点约束时间常数。各引擎独立计算动力学和反馈。原始 NPZ 的时间为秒、角度为 rad、铰点与跨距残差为 m、力矩为 N·m。第一遍记录包含全部刚体位姿，可离线重建动画与复核指标。运行时长和训练吞吐不在此案例的计量范围内。
+
+[本轮三次重复的汇总记录](gpu_case_results.json)覆盖 27 次独立运行。重载双推杆的两轴跟踪 RMS 分别为 PhysX 0.450° / 0.214°，MuJoCo Warp 0.467° / 0.242°，块稀疏 VBD 0.137° / 0.188°。四球铰的最大三维分离量依次为 1.91、25.20、40.06 µm，两根杆的最大绝对跨距残差依次为 1.16、25.15、76.76 µm。三个后端均未触及电机限幅。这些数值对应上面的配置与载荷。
