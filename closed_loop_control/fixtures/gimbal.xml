@@ -1,0 +1,26 @@
+<mujoco model="synthetic_crossed_axes">
+  <compiler angle="radian"/>
+  <option timestep="0.001" gravity="0 0 0"/>
+  <default><joint type="hinge" limited="true" range="-0.65 0.65"/></default>
+  <worldbody>
+    <body name="input_ring">
+      <joint name="a" axis="1 1 0"/>
+      <inertial pos="0 0 0" mass="0.16" diaginertia=".001 .001 .001"/>
+      <body name="input_tip">
+        <joint name="b" axis="-1 1 0"/>
+        <inertial pos="0 0 .04" mass=".21" diaginertia=".002 .002 .001"/>
+        <site name="p" pos="0 0 .16"/>
+      </body>
+    </body>
+    <body name="output_ring">
+      <joint name="x" axis="1 0 0"/>
+      <inertial pos="0 0 0" mass=".13" diaginertia=".001 .001 .001"/>
+      <body name="output_tip">
+        <joint name="y" axis="0 1 0"/>
+        <inertial pos="0 0 .04" mass=".24" diaginertia=".002 .002 .001"/>
+        <site name="q" pos="0 0 .16"/>
+      </body>
+    </body>
+  </worldbody>
+  <equality><connect name="tip_pin" site1="p" site2="q" solref=".003 1"/></equality>
+</mujoco>

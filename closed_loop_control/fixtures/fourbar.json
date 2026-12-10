@@ -1,0 +1,24 @@
+{
+  "model": "fourbar.xml",
+  "outputs": [
+    "output"
+  ],
+  "motors": [
+    "input"
+  ],
+  "kp": [
+    5.0
+  ],
+  "kd": [
+    0.18
+  ],
+  "effort_limit": [
+    1.2
+  ],
+  "output_kp": [
+    3.0
+  ],
+  "output_kd": [
+    0.08
+  ]
+}

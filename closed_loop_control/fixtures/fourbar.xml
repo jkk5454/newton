@@ -1,0 +1,22 @@
+<mujoco model="synthetic_planar_loop">
+  <compiler angle="radian"/>
+  <option timestep=".001" gravity="0 0 -9.81"/>
+  <default><joint axis="0 1 0" limited="true" range="-.8 .8"/></default>
+  <worldbody>
+    <body name="crank" pos="-.10 0 0">
+      <joint name="input"/>
+      <inertial pos="0 0 .04" mass=".12" diaginertia=".0006 .0006 .0003"/>
+      <body name="bar" pos="0 0 .08">
+        <joint name="elbow"/>
+        <inertial pos=".10 0 0" mass=".16" diaginertia=".0003 .001 .001"/>
+        <site name="tip" pos=".2 0 0"/>
+      </body>
+    </body>
+    <body name="rocker" pos=".10 0 0">
+      <joint name="output"/>
+      <inertial pos="0 0 .04" mass=".15" diaginertia=".0006 .0006 .0003"/>
+      <site name="pin" pos="0 0 .08"/>
+    </body>
+  </worldbody>
+  <equality><connect name="distal_pin" site1="tip" site2="pin" solref=".003 1"/></equality>
+</mujoco>

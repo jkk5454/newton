@@ -1,0 +1,27 @@
+<mujoco model="synthetic_two_rods">
+  <compiler angle="radian"/>
+  <option timestep=".001" gravity="0 0 -9.81"/>
+  <default><joint type="hinge" limited="true" range="-.85 .85"/></default>
+  <worldbody>
+    <body name="stage_1">
+      <joint name="tilt_x" axis="1 0 0"/>
+      <inertial pos="0 0 0" mass=".15" diaginertia=".0007 .0007 .0007"/>
+      <body name="stage_2">
+        <joint name="tilt_y" axis="0 1 0"/>
+        <inertial pos="0 0 -.025" mass=".25" diaginertia=".0012 .0012 .0008"/>
+        <site name="top_a" pos=".07 .035 0"/>
+        <site name="top_b" pos="-.026 .064 0"/>
+      </body>
+    </body>
+    <body name="lever_a" pos=".12 0 -.15">
+      <joint name="motor_a" axis="0 1 0"/>
+      <inertial pos=".025 0 0" mass=".10" diaginertia=".0002 .0004 .0004"/>
+      <site name="bottom_a" pos=".05 0 0"/>
+    </body>
+    <body name="lever_b" pos="0 .12 -.15">
+      <joint name="motor_b" axis="1 0 0"/>
+      <inertial pos="0 .025 0" mass=".10" diaginertia=".0004 .0002 .0004"/>
+      <site name="bottom_b" pos="0 .05 0"/>
+    </body>
+  </worldbody>
+</mujoco>
