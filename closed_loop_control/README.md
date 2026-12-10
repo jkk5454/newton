@@ -1,4 +1,6 @@
-# 定制腰部与踝部的闭链传动控制
+# 通用闭链机构的传动与控制
+
+[从本分支安装和运行三个后端](QUICKSTART.zh-CN.md)。
 
 这套参考实现把客户的机构描述和控制器分开。客户在本地提供一棵刚体关节树、闭环锚点、执行器与输出坐标名称。程序从这些数据求出传动关系，用同一控制器分别驱动原生 PhysX、Newton VBD 和 MuJoCo Warp，并用各自仿真得到的位姿和速度闭合反馈环。各后端独立运行。
 
@@ -86,7 +88,7 @@ newton-runtime/.venv/bin/python -m closed_loop_control.verify --vbd-device cuda:
 同一清单支持 `--backend physx`、`--backend mjwarp` 和 `--backend vbd-sparse`。原生 PhysX 适配器接收具有有限行程的旋转关节，动力学模型的每个非世界刚体上需要一个关节。清单中的球头杆会生成相应的球铰和刚杆。目前尚未在 PhysX 适配器实现移动副、碰撞或浮动基座。GPU 桥接程序使用原生 SDK 5.9.2，构建方式及工况见[三后端 GPU 对照](../reports/closed_loop_study/README.md#三后端-gpu-台架案例)。块稀疏模式需要该说明所列的实验版 Newton。
 
 ```sh
-python -m closed_loop_control.demo closed_loop_control/fixtures/two_rods.json --backend physx --device cuda:0 --physx-driver ./physx-fixture-gpu --amplitude 0.10 -0.07
+python -m closed_loop_control.demo closed_loop_control/fixtures/two_rods.json --backend physx --device cuda:0 --physx-driver "$PWD/physx-fixture-gpu" --amplitude 0.10 -0.07
 ```
 
 ## 软件来源与交付边界

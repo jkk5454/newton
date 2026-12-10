@@ -1,0 +1,3 @@
+[submodule "external/newton-sparse"]
+	path = external/newton-sparse
+	url = https://github.com/skulkar22/newton.git

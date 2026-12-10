@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>通用闭链机构的仿真与控制｜三后端台架实测</title>
+<style>
+:root{color-scheme:light;--ink:#182f32;--muted:#456061;--rule:#cbd5ce;--teal:#096563;--paper:#f8f8f3;--soft:#eaf1e9;--rust:#96471f}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:14px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.68 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}.wrap{max-width:1152px;margin:auto;padding:0 clamp(16px,4vw,50px)}header{background:#e7eee7;border-bottom:1px solid var(--rule)}.hero{display:grid;grid-template-columns:1.24fr 1fr;align-items:center;gap:18px;padding-top:36px;padding-bottom:34px}.hero h1{font:700 clamp(30px,4.2vw,51px)/1.22 Georgia,"Noto Serif CJK SC","Songti SC",serif;letter-spacing:-.035em;margin:0 0 15px}.hero p{max-width:37em;margin:.4em 0}.hero .names{font-weight:650;color:var(--teal)}.diagram{margin:0}.diagram svg{width:100%;max-height:208px;display:block;font:14px system-ui;fill:#233d40}.diagram figcaption{text-align:center;color:var(--muted);font-size:.8em}.jump{display:flex;flex-wrap:wrap;gap:8px 24px;padding:12px 0;border-bottom:1px solid var(--rule);font-size:.94rem}.jump a,a{color:var(--teal);text-underline-offset:3px}.jump a{font-weight:600;text-decoration:none}.jump a:hover,a:focus-visible{text-decoration:underline}section{padding:33px 0 25px;border-bottom:1px solid var(--rule)}section:last-child{border-bottom:0;padding-bottom:58px}h2,h3{line-height:1.35;letter-spacing:-.02em}h2{font-size:clamp(23px,3vw,31px);margin:0 0 10px}h3{font-size:18px;margin:19px 0 7px}p{margin:8px 0 12px}.lead{font-size:1.09rem;max-width:800px}.note,figcaption{font-size:.91rem;color:var(--muted)}.result{margin:16px 0;padding:10px 16px;border-left:4px solid var(--teal);background:var(--soft)}figure{margin:18px 0 10px}video{display:block;width:100%;height:auto;background:#eef1ed;border:1px solid var(--rule);border-radius:5px}figcaption{margin-top:7px}.scroll{max-width:100%;overflow:auto;margin:13px 0 9px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid var(--rule);padding:9px 12px;white-space:nowrap}thead th{font-size:.88rem;color:#2b4847;background:#e5ece4}th:first-child,td:first-child{text-align:left}tbody td:first-child{font-weight:600}tbody tr:nth-child(2n){background:#f1f4ed}.matrix{display:grid;grid-template-columns:160px 1.15fr 1fr;gap:0}.matrix>*{padding:13px 15px 13px 0;border-bottom:1px solid var(--rule)}.matrix .col{font-size:.9em;color:var(--muted);padding-top:2px}.matrix b{color:var(--teal)}.matrix p{margin:0}.controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px 15px;margin:12px 0}.controls label{display:grid;gap:3px;font-size:.88rem;color:var(--muted)}input,select,button{font:inherit;color:var(--ink);background:white;border:1px solid #91a7a1;border-radius:4px;padding:5px 9px}input{width:6.5em}button{cursor:pointer;color:var(--teal)}button:hover,button:focus-visible{background:var(--soft)}.controls[hidden]{display:none}.hint{color:var(--rust);font-size:.95em}.state{font-weight:600;color:var(--teal)}.bad{font-weight:600;color:var(--rust)}details{border-top:1px solid var(--rule);margin-top:17px}summary{cursor:pointer;font-weight:650;padding:11px 0}details p:first-of-type{margin-top:0}.steps{padding-left:1.5em}.steps li{margin:.7em 0}.math{font:1.04rem/1.6 ui-monospace,monospace;color:#125759}.snippet{white-space:pre-wrap;overflow-wrap:anywhere;background:#18373a;color:#f2f6ef;padding:15px 18px;border-radius:4px;font:13.5px/1.65 ui-monospace,monospace}.files{display:flex;flex-wrap:wrap;gap:10px 16px;margin:12px 0}.files a{display:inline-block;padding:7px 12px;border:1px solid #8ca6a0;border-radius:4px;text-decoration:none;font-weight:600}.files a:hover{text-decoration:underline}.links{font-size:.89rem}.reported{color:var(--teal);font-weight:650}.plain{margin:5px 0;padding-left:1.3em}.plain li{margin:5px 0}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px}.twocol h3{margin-top:6px}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:720px){.hero{grid-template-columns:1fr;padding-top:23px;padding-bottom:18px;gap:5px}.diagram svg{height:142px}.hero p{font-size:.95em}.jump{gap:6px 15px}.matrix{display:block}.matrix .col{display:none}.matrix>b,.matrix>p{display:block;border:0;padding:0}.matrix>b{margin-top:13px}.matrix>p:last-of-type{padding:0}.twocol{grid-template-columns:1fr}.scroll{font-size:.9em}td,th{padding:8px}.controls{gap:7px}section{padding:23px 0 15px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{.jump,.controls,.files{display:none}.hero{padding:6px 0}.scroll{overflow:visible}body{background:white;font-size:12px}section{padding:12px 0}figure{break-inside:avoid}}
+p code{overflow-wrap:anywhere}figure button{margin:6px 0 2px}.matrix>p{overflow-wrap:anywhere}
+</style></head><body>
+<header><div class="wrap hero"><div><h1>通用闭链机构的<br>仿真与控制</h1><p class="names">PhysX GPU · MuJoCo Warp · Newton 块稀疏 VBD</p><p>用固定基座双推杆和四杆台架，比较三种后端如何传力、跟踪目标，以及在载荷和运动频率变化后还能满足哪些精度要求。</p></div><figure class="diagram">@@SCHEME@@<figcaption>双推杆零位投影 · 每个圆点标出转轴或球铰中心</figcaption></figure></div></header>
+<main class="wrap"><nav class="jump" aria-label="报告目录"><a href="#test">重载实测</a><a href="#transmission">传动与闭合</a><a href="#range">工况与容差</a><a href="#choose">三种方案</a><a href="#control">约束与控制用法</a><a href="#data">数据下载</a></nav>
+<section id="test"><h2>同一副双推杆，跟踪与闭合分别测量</h2><p class="lead">2.5 kg 台面上，块稀疏 VBD 的两个轴跟踪误差最小；PhysX GPU 的球铰分离和杆长残差最小。三组电机均未触及 1.2 N·m 限幅。</p>
+<p>在 1 s 内，X 轴从 0° 到 +5.73° 再返回，Y 轴向 −4.01° 往返两次。三个后端共享杆长、质量、惯量、轨迹和控制增益，各自反馈实际状态，独立算出下一步的电机力矩。每组重复 3 次，物理步长和控制周期均为 1 ms。</p>
+<div class="scroll"><table id="heavy"><caption class="visually-hidden">2.5 kg 双推杆，三次回放的跟踪与闭合</caption><thead><tr><th>后端</th><th>X 跟踪 RMS (°)</th><th>Y 跟踪 RMS (°)</th><th>球铰分离峰值 (µm)</th><th>杆长残差峰值 (µm)</th></tr></thead><tbody>@@HEAVY@@</tbody></table></div>
+<figure>@@FILM@@<figcaption><strong>重载同步回放 · 0.2 倍速。</strong> 三列分别取三个后端的第一次回放。观察橙色 A 杆和绿色 B 杆如何共同倾转台面，再看图下方的曲线。竖线指向当前仿真时刻，纵轴放大显示四个球铰中最大的分离量。</figcaption><button type="button" data-playback="2.48" hidden>定位到仿真 0.496 s · 查看台面姿态</button></figure>
+<p class="note">角误差 RMS 为实际角与同一时刻目标角之差的均方根。球铰分离是一个球铰两侧球心的三维距离；杆长残差是两个宿主安装点之间的距离减去名义杆长。表中两项峰值均取绝对值，覆盖 3 次 × 1,000 步，忽略初始化帧。</p><p><strong>同一结果可以支持不同选择。</strong> 例如，仅要求本次重载轨迹的两轴 RMS 各自 ≤ 0.30°，只有块稀疏 VBD 通过；仅要求球铰分离峰值 ≤ 10 µm，只有 PhysX GPU 通过。若同时要求两项，表中三套配置都需继续调整。</p></section>
+<section id="transmission"><h2>机构闭合之后，电机角仍要算对</h2><p class="lead">只要求 X 轴转到 +15°、Y 轴保持 0°，两台电机都要动。按完整几何求解，A、B 的目标分别为 −9.58° 和 +18.91°。若各电机只跟一个输出轴，指令会变成 0° 和 +19.20°，台面便沿 Y 轴偏转。</p>
+<figure>@@MAPFILM@@<figcaption><strong>同机构、同反馈，改变传动换算 · 0.5 倍速。</strong> 左右两边都保留两根杆和四个球铰。蓝色轮廓表示目标台面。看第一段保持时右侧台面偏离轮廓，再读底部橙线的 Y 轴误差；画面右上角显示仿真时间。</figcaption><button type="button" data-playback="1.28" hidden>定位到仿真 0.64 s · 查看首段保持</button></figure>
+<div class="scroll"><table id="mapping"><thead><tr><th>电机角换算</th><th>首段实际 X (°)</th><th>首段实际 Y (°)</th><th>全程 Y 跟踪 RMS (°)</th><th>球铰分离峰值 (µm)</th></tr></thead><tbody>@@MAPPING@@</tbody></table></div>
+<p class="note">这组 7 s 实验使用同一原生 PhysX 5.9.2 CPU / PGS 4+1，隔离控制换算的影响。首段读数取仿真 (0.57, 0.70] s 内各采样点的均值。中间一行保留零位的两个轴交叉项，动画左右分别对应第一行和最后一行。</p>
+<details><summary>去掉闭环球铰，或者只保留一个点闭合，会看到什么？</summary><p>在另一组 1 s 双推杆对照中，保留远端球铰时，PhysX 的台面 X/Y 实际行程为 5.74° / 4.08°，最大球心分离为 0.0027 mm。去掉两处远端连接，仍只给电机施力，台面行程为 0° / 0°，原应重合的两个点最远相距 371.4 mm。这个距离描述已断开的传力路径。</p>
+<figure>@@FOURFILM@@<figcaption><strong>平面四杆 · 0.2 倍速。</strong> 橙色曲柄经中间连杆带动绿色摇杆，末端的 <code>tip</code> 和 <code>pin</code> 两点重合便闭合四杆。下方曲线给出这两个点的实际分离。本片左侧使用 Newton 的局部 VBD，右侧为 MuJoCo Warp；上方重载表使用块稀疏 VBD。</figcaption></figure></details></section>
+<section id="range"><h2>载荷与频率变化后，哪些工况仍达标？</h2><p>台面质量 0.25 / 2.5 / 10 kg、X 轴频率 1 / 2 / 4 Hz、物理步长 1 / 2.5 / 5 ms，组合成 27 个工况，Y 轴频率始终为 X 的两倍。每个工况运行 1 s；控制器每 5 ms 更新，两台电机各限幅 1.2 N·m。</p>
+<p class="result"><strong>默认容差下</strong>，PhysX TGS 32 和高线性刚度 VBD 通过了相同的 18 个工况，MuJoCo Warp 请求时间常数 3 ms 时通过 9 个。PhysX TGS 32 在全部 27 点都达到几何闭合要求，剩余 9 点超出角度容差。</p>
+<h3>按验收容差统计通过点数</h3><p>默认逐轴角度 RMS ≤ 1°、球铰分离峰值 ≤ 0.10 mm、杆长残差峰值 ≤ 0.10 mm。每一行的分母均为 27，三项同时满足计一次通过。</p>
+<form id="limits" class="controls" hidden><label>每轴 RMS 上限 (°)<input id="angle" type="number" value="1" min="0" step="any" required></label><label>球铰上限 (mm)<input id="gap" type="number" value="0.10" min="0" step="any" required></label><label>杆长上限 (mm)<input id="span" type="number" value="0.10" min="0" step="any" required></label><button type="reset">恢复默认容差</button></form><span id="feedback" class="hint" aria-live="polite"></span>
+<div class="scroll"><table id="coverage"><thead><tr><th>后端</th><th>基线通过</th><th>调整后通过</th><th>调整后角度达标</th><th>球铰达标</th><th>杆长达标</th></tr></thead><tbody>@@COVER@@</tbody></table></div>
+<p class="note">PhysX 每个物理步的位置迭代由 8 次增至 32 次，速度迭代保持 1 次。MuJoCo Warp 点约束时间常数由 10 ms 改为请求 3 ms，三个步长下的有效值依次为 3、5、10 ms。VBD 线性刚度由 10⁵ 提至 5×10⁵ N/m，保持 8 次迭代和 10⁵ N·m/rad 角刚度。重载同步动画单独采用 1 ms 控制周期；MuJoCo Warp 在该动画中的时间常数为 3 ms。</p>
+<h3>查看单个工况的调整后结果</h3><div id="point" class="controls" hidden><label>台面质量 (kg)<select id="mass"><option>0.25</option><option selected>2.5</option><option>10</option></select></label><label>X 轴频率 (Hz)<select id="hz"><option>1</option><option selected>2</option><option>4</option></select></label><label>物理步长 (ms)<select id="dt"><option>1</option><option selected>2.5</option><option>5</option></select></label></div>
+<p class="note" id="point-label">2.5 kg · X 2 Hz / Y 4 Hz · 物理步长 2.5 ms</p><div class="scroll"><table id="single"><thead><tr><th>后端</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰峰值 (mm)</th><th>杆长峰值 (mm)</th><th>判定 / 超限项</th></tr></thead><tbody>@@ANCHOR@@</tbody></table></div>
+<noscript><p>当前显示默认容差和中载工况。文末 CSV 可查询全部工况。</p></noscript>
+<details><summary>计算代价、重复次数与统计口径</summary><p>同一块 RTX PRO 4500 Blackwell 上，取 2.5 kg、X 2 Hz、物理步长 2.5 ms 的三套<strong>基线</strong>。每次丢弃前 20 个控制周期，统计随后 180 个周期，再取三次重复的中位数。</p>
+<div class="scroll"><table><thead><tr><th>后端</th><th>周期中位数 (ms)</th><th>周期 P95 (ms)</th><th>结束时驻留显存 (MiB)</th></tr></thead><tbody>@@COST@@</tbody></table></div><p class="note">周期墙钟时间包含 Python 控制、全部物理子步及同步回读；PhysX 路径还含进程通信。驻留显存含上下文与缓存。这是单环境整条控制路径的计量。批量训练吞吐、峰值显存和真机控制时延需要按部署环境测量。</p><p class="note">工况扫描共 193 个独立回合，其中两套配置 × 三后端 × 27 点为 162 个回合，其余用于重复和参数扰动。通过点数统计每个配置、每个工况的第一次运行。角度按相同的 200 个控制时刻统计，几何峰值按各物理子步采样；更小的步长会增加峰值采样密度。</p></details></section>
+<section id="choose"><h2>三种方案各自解决什么问题</h2><p class="lead">先看团队已有的模型和需要改动的层级，再用目标轨迹确定可接受的配置。三种后端都能在 GPU 上推进本台架，三者都保留了球头杆体的质量和惯量。</p>
+<div class="matrix"><span class="col">后端</span><span class="col">本实验如何闭合</span><span class="col">优先考虑的场景</span>
+<b>PhysX GPU</b><p>杆的一端以球铰接入关节树，另一端用原生球铰闭环。TGS 在每个物理步内处理约束。</p><p>团队使用 PhysX SDK 或 Isaac / USD 工作流，关注刚体、传力路径和场景集成。优先复测负载变化下的闭合峰值与周期耗时。</p>
+<b>MuJoCo Warp</b><p>从 MJCF 保留带质量的杆和树内球铰，以 <code>connect</code> 点等式闭合另一端。时间常数和阻尼比影响纠正偏差的快慢。</p><p>团队已有 MuJoCo 模型、控制器或策略，希望复用资产并在 GPU 上并行运行。先核对模型特性和参考轨迹，再以目标批量测吞吐。</p>
+<b>Newton 块稀疏 VBD</b><p>将树关节与闭环球铰纳入机构求解，使用块稀疏关节模式。实验可分别改变线性刚度、角刚度和迭代次数。</p><p>团队需要检查或修改约束如何耦合，或研究刚度对受载误差的影响。实际采用时要维护对应的 Newton 版本，并复测输出角和力矩饱和。</p></div>
+<p class="note links">实现与参数说明可参阅 <a href="https://docs.nvidia.com/isaaclab/isaac-lab/ecosystem">Isaac Lab 的后端说明</a>、<a href="https://mujoco.readthedocs.io/en/stable/mjwarp/index.html">MuJoCo Warp 支持范围</a>、<a href="https://mujoco.readthedocs.io/en/stable/modeling.html#solver-parameters">MuJoCo 约束参数</a>及<a href="https://github.com/skulkar22/newton/tree/d734988948883c6db96fb0c00f5b2e0d47e736c5">本试验的块稀疏运行时</a>。</p></section>
+<section id="control"><h2>从杆的两个安装点到电机力矩</h2><ol class="steps"><li><strong>定义装配。</strong> 在关节树的两个不同刚体上各放一个安装点，填入各自局部坐标、名义球心距 <i>L</i>、杆质量与半径；为刚体和关节定义惯量、轴向、零位和行程。参考姿态下两安装点间距须等于 <i>L</i>。参考实现会生成带惯量的刚性圆柱杆与两端球铰。</li>
+<li><strong>建立闭合方程。</strong> 由正运动学得到世界坐标 <i>p</i><sub>A</sub>、<i>p</i><sub>B</sub>。一根双球头杆给出一个标量条件 <span class="math">‖p<sub>A</sub>(q) − p<sub>B</sub>(q)‖ − L = 0</span>。对于已建好的四杆，在末端连接处使用三维条件 <span class="math">p<sub>tip</sub>(q) − p<sub>pin</sub>(q) = 0</span>。双推杆的控制器叠加两根杆的长度方程，动力学后端在各球铰处约束球心重合。</li>
+<li><strong>由输出求电机目标。</strong> 给定台面目标 <i>x</i>，以上一周期的实测或估计状态为初值，在同一装配支路上解出电机和被动关节位置。由闭合方程的雅可比得到局部传动矩阵 <span class="math">T = ∂q<sub>电机</sub>/∂x</span>。电机目标速度为 <span class="math">T ẋ</span>。超行程、传动矩阵降秩或无可行装配时，接口抛出 <code>TransmissionError</code>，由调用方进入既定的保持或停止流程。</li>
+<li><strong>用反馈施力。</strong> 电机位置和速度误差产生第一项 PD 力矩；输出角和速度误差产生校正力矩。在实测位形解 <span class="math">Tᵀ τ<sub>电机</sub> = τ<sub>输出</sub></span>，把校正量转到电机侧。两项相加、逐电机限幅，只给电机通道施力。下一周期从后端重新读回输出角、速度和各球铰的安装点距离。</li></ol>
+<details open><summary>一个可运行的双推杆示例</summary><p>从下方下载实验包，在解压目录工作。<code>closed_loop_control/fixtures/two_rods.xml</code> 定义刚体、关节和安装点；同目录的 <code>two_rods.json</code> 定义输出、电机、增益和杆件。以下是可直接保存的完整清单，与示例 XML 放在同一目录。</p>
+<pre class="snippet"><code id="fixture-json">@@FIXTURE@@</code></pre>
+<p>长度和半径用 m，质量用 kg，角度用 rad，关节力矩用 N·m。先按包内说明安装运行时；PhysX 还需用 SDK 5.9.2 编译原生桥接，块稀疏 VBD 需加载指定分支。随后用同一输入运行以下任一命令。这里 <code>python</code> 指已配置的解释器，幅值为 X/Y 两轴目标。</p>
+<pre class="snippet"><code>model=closed_loop_control/fixtures/two_rods.json
+python -m closed_loop_control.demo "$model" --backend mjwarp --device cuda:0 --amplitude 0.10 -0.07
+python -m closed_loop_control.demo "$model" --backend vbd-sparse --device cuda:0 --amplitude 0.10 -0.07
+python -m closed_loop_control.demo "$model" --backend physx --device cuda:0 --physx-driver "$PWD/physx-fixture-gpu" --amplitude 0.10 -0.07</code></pre>
+<p>命令默认跑 1 s，输出 <code>output_rms</code>（本例为 rad）、<code>closure_peak_m</code>（m）以及每台电机的峰值力矩。示例使用 0.25 kg 台面；重载表使用 2.5 kg。输入控制器时 <code>q</code>、<code>qd</code> 按模型关节顺序，目标按 <code>outputs</code> 顺序。</p>
+<pre class="snippet"><code>q, qd, gap = plant.observe()
+for x_ref, xd_ref in trajectory:
+    effort = mechanism.command(x_ref, q, qd, xd_ref)
+    plant.step(effort)
+    q, qd, gap = plant.observe()</code></pre></details>
+<p class="note">示例覆盖固定基座、重力和每个运动体一个标量关节，电机数等于独立输出数。三后端共同测试的是有限行程旋转关节，无碰撞。球铰分离与杆长残差衡量仿真内的几何一致性；真实杆件挠度、间隙、冲击和有接触任务需另行建模与实测。</p></section>
+<section id="data"><h2>数据与复现</h2><p>本页的图、三段回放和下载文件均已内嵌，可离线打开。实验包包含控制器、台架模型、PhysX 桥接源代码、编译说明，以及工况扫描的 193 份逐步记录。仅复核指标时，可直接使用记录。</p>
+<div class="files"><a download="闭链台架代码与工况数据.zip" href="@@PACKAGE@@">下载代码与工况数据（ZIP）</a><a download="闭链工况逐次结果.csv" href="@@CSV@@">下载 193 回合统计（CSV）</a><a download="闭链对照实验摘要.json" href="@@JSON@@">下载实验摘要（JSON）</a></div>
+<p class="note">GPU 工况使用 NVIDIA RTX PRO 4500 Blackwell Server Edition，MuJoCo / MuJoCo Warp 3.17.0、Warp 1.19.0、PhysX SDK 5.9.2。块稀疏 Newton 运行时提交为 <code>d7349889</code>。实验包的 <code>reports/closed_loop_study/README.md</code> 提供环境配置、复测命令与数据字段定义。</p></section>
+</main>
+<script id="records" type="application/json">@@GRID@@</script>
+<script>
+(() => {
+ const all = JSON.parse(document.getElementById('records').textContent);
+ const names = {physx:'PhysX GPU',mjwarp:'MuJoCo Warp',sparse:'块稀疏 VBD'};
+ const id = key => document.getElementById(key);
+ const limits = ['angle','gap','span'].map(id);
+ const conditions = ['mass','hz','dt'].map(id);
+ const append = (body, values) => {
+   const row = body.insertRow();
+   for (const value of values) row.insertCell().textContent = value;
+   return row;
+ };
+ function refresh() {
+   if (!limits.every(input => input.value !== '' && input.validity.valid && Number.isFinite(input.valueAsNumber))) {
+     id('feedback').textContent = '请输入非负、有限的三个容差。表格保留最近一次有效结果。'; return;
+   }
+   id('feedback').textContent = '';
+   const [deg,gap,span] = limits.map(i=>i.valueAsNumber);
+   const [mass,hz,dt] = conditions.map(i=>Number(i.value));
+   const criteria = r => [Math.max(r[5],r[6])<=deg,r[7]<=gap,r[8]<=span];
+   const body = id('coverage').tBodies[0], point = id('single').tBodies[0];
+   body.replaceChildren(); point.replaceChildren();
+   for (const [engine,name] of Object.entries(names)) {
+     const data=all.filter(r=>r[0]===engine), tuned=data.filter(r=>r[1]);
+     const count=rs=>rs.filter(r=>criteria(r).every(Boolean)).length;
+     append(body,[name,count(data.filter(r=>!r[1])),count(tuned), ...[0,1,2].map(i=>tuned.filter(r=>criteria(r)[i]).length)]);
+     const r=tuned.find(r=>r[2]===mass && r[3]===hz && r[4]===dt);
+     const missed=['角度','球铰','杆长'].filter((_,i)=>!criteria(r)[i]);
+     const row=append(point,[name,r[5].toFixed(3),r[6].toFixed(3),r[7].toFixed(4),r[8].toFixed(4),missed.join('、') || '通过']);
+     row.lastElementChild.className=missed.length?'bad':'state';
+   }
+   id('point-label').textContent=`${mass} kg · X ${hz} Hz / Y ${2*hz} Hz · 物理步长 ${dt} ms`;
+ }
+ for (const button of document.querySelectorAll('[data-playback]')) {
+   button.hidden=false;
+   button.addEventListener('click', () => {
+     const video=button.closest('figure').querySelector('video');
+     video.pause();
+     const seek=()=>{video.currentTime=Number(button.dataset.playback);};
+     if (video.readyState >= 1) seek();
+     else {video.addEventListener('loadedmetadata',seek,{once:true});video.load();}
+   });
+ }
+ refresh(); id('point').hidden=false; id('limits').hidden=false;
+ for (const input of [...limits,...conditions]) input.addEventListener('input',refresh);
+ id('limits').addEventListener('submit',event=>event.preventDefault());
+ id('limits').addEventListener('reset',()=>requestAnimationFrame(refresh));
+})();
+</script></body></html>
