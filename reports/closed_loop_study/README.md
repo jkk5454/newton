@@ -45,3 +45,26 @@ PYTHONPATH="$study_root/newton-sparse-runtime:$study_root" "$study_python" repor
 每次启动独立进程。比较两组刚度、五档迭代、局部与块稀疏 VBD，并测试交付版和 MuJoCo Warp。每组 VBD 以及 τ=3 ms 的 MuJoCo 配置各运行两次，其余三个 τ 各一次。批次内部以固定随机种子打乱，CPU 端 OpenBLAS 和 OpenMP 各限一个线程。
 
 一次仿真记录 1,000 个物理步，计时从第 101 步开始。用主机墙钟测从指令写入至 GPU 物理步完成的用时，以及含状态回读、安装点检查、控制器和物理步的完整周期。显存字段 `resident_gpu_mib` 为结束时进程在卡上的驻留量，包含 CUDA 上下文与已加载模块。`warp_pool_peak_mib` 只统计 Warp CUDA 内存池所见分配。`rss_peak_mib` 为该进程主存峰值。约 200 ms 采样一次整卡忙碌比例及板卡功率，短周期可能取得较少样本。计时未启用 CUDA Graph，测试为无碰撞的单个固定基座模块。
+
+## 原生求解器与断环对照
+
+同一双推杆机构分别运行 Newton VBD 的闭链与断环、Newton Featherstone 的树形模型，以及 PhysX 的闭链、断环和虚拟输出轴直驱。正向动力学由各自原生求解器推进。前五组都只向原电机施力。断环在两处台面球铰切开，模拟中仍有两根带质量的杆。第六组将已有的输出轴 PD（3 N·m/rad、0.08 N·m·s/rad，逐轴限幅 1.2 N·m）直接放到两个虚拟输出执行器，只用于演示串联简化的角度效果。
+
+延用本页前述 Python 环境，在交付包根目录执行。PhysX 使用独立的 Linux x86-64 SDK 5.9.2（checked 静态库），只将本仓库的桥接源码编入本地程序。将 `physx_sdk` 指向带 `include/PxPhysicsAPI.h` 及 `bin/linux.x86_64/checked` 的 SDK 根目录。
+
+```sh
+export PYTHONPATH="$study_root/newton-runtime:$study_root"
+physx_sdk=/path/to/physxsdk
+mkdir -p "$study_output"
+g++ -std=c++17 -O2 -DNDEBUG -DPX_PHYSX_STATIC_LIB -I"$physx_sdk/include" \
+    reports/closed_loop_study/physx_fixture.cpp -L"$physx_sdk/bin/linux.x86_64/checked" \
+    -Wl,--start-group -lPhysXExtensions_static_64 -lPhysX_static_64 -lPhysXCommon_static_64 \
+    -lPhysXFoundation_static_64 -lPhysXPvdSDK_static_64 -lPhysXCooking_static_64 -Wl,--end-group \
+    -ldl -lpthread -o "$study_output/physx-fixture"
+
+"$study_python" reports/closed_loop_study/open_chain.py newton "$study_output/open-chain" --device cuda:0
+"$study_python" reports/closed_loop_study/open_chain.py physx "$study_output/open-chain" --physx-driver "$study_output/physx-fixture"
+"$study_python" reports/closed_loop_study/report.py "$study_output"
+```
+
+PhysX 每步从 SDK 的缩减坐标关节读取角度、速度，按各刚体实际位姿独立重建安装点。滑动、碰撞与地面接触均关闭，按夹具设置关闭关节摩擦与刚体阻尼。驱动使用等大反向力矩。原始文件 `open-chain/*.npz` 含输出角、电机角、施加的各通道力矩、锚点与设计跨距残差。角度用 rad，距离用 m，力矩用 N·m。几何峰值和跟踪 RMS 使用全部 1,000 个已完成的物理步。杆端自由摆动时，球头分离量可能远大于原两安装点间距相对设计杆长的误差。

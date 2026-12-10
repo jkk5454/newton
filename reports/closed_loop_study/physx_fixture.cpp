@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: Apache-2.0
+// Headless two-rod study driver. Geometry and forces arrive from the Python fixture.
+#include "PxPhysicsAPI.h"
+#include <iomanip>
+#include <iostream>
+#include <vector>
+
+using namespace physx;
+
+struct ErrorToStderr : PxErrorCallback {
+    void reportError(PxErrorCode::Enum code, const char* message, const char*, int) override {
+        std::cerr << "PhysX " << int(code) << ": " << message << '\n';
+    }
+};
+
+static PxVec3 readVec() {
+    PxVec3 v;
+    std::cin >> v.x >> v.y >> v.z;
+    return v;
+}
+
+static PxQuat readQuat() {
+    PxQuat q;
+    std::cin >> q.x >> q.y >> q.z >> q.w;
+    return q.getNormalized();
+}
+
+int main() {
+    unsigned count, edgeCount;
+    float dt;
+    if (!(std::cin >> count >> edgeCount >> dt)) return 1;
+    const PxVec3 gravity = readVec();
+    PxDefaultAllocator allocator;
+    ErrorToStderr errors;
+    PxFoundation* foundation = PxCreateFoundation(PX_PHYSICS_VERSION, allocator, errors);
+    PxTolerancesScale scale;
+    PxPhysics* physics = PxCreatePhysics(PX_PHYSICS_VERSION, *foundation, scale, false, nullptr);
+    if (!physics || !PxInitExtensions(*physics, nullptr)) return 2;
+    PxDefaultCpuDispatcher* dispatcher = PxDefaultCpuDispatcherCreate(1);
+    PxSceneDesc desc(scale);
+    desc.gravity = gravity;
+    desc.cpuDispatcher = dispatcher;
+    desc.filterShader = PxDefaultSimulationFilterShader;
+    PxScene* scene = physics->createScene(desc);
+    PxArticulationReducedCoordinate* tree = physics->createArticulationReducedCoordinate();
+    tree->setArticulationFlag(PxArticulationFlag::eFIX_BASE, true);
+    tree->setSleepThreshold(0.0f);
+    std::vector<PxArticulationLink*> links{tree->createLink(nullptr, PxTransform(PxIdentity))};
+    std::vector<PxTransform> rest{PxTransform(PxIdentity)};
+    std::vector<unsigned> hinges, parents{0};
+    const auto twist = PxArticulationAxis::eTWIST;
+    for (unsigned id = 1; id <= count; ++id) {
+        unsigned parent, ball;
+        float mass, lower, upper;
+        std::cin >> parent >> ball >> mass >> lower >> upper;
+        if (parent >= id) return 3;
+        const PxVec3 pos = readVec();
+        const PxQuat rot = readQuat();
+        const PxVec3 com = readVec();
+        const PxQuat principal = readQuat();
+        const PxVec3 inertia = readVec();
+        const PxVec3 pivot = readVec();
+        const PxVec3 axis = readVec();
+        const PxTransform local(pos, rot);
+        rest.push_back(rest[parent] * local);
+        auto* link = tree->createLink(links[parent], rest.back());
+        link->setCMassLocalPose(PxTransform(com, principal));
+        link->setMass(mass);
+        link->setMassSpaceInertiaTensor(inertia);
+        link->setLinearDamping(0.0f);
+        link->setAngularDamping(0.0f);
+        auto* joint = link->getInboundJoint();
+        const PxQuat align = ball ? PxQuat(PxIdentity) : PxShortestRotation(PxVec3(1,0,0), axis);
+        const PxTransform childFrame(pivot, align);
+        joint->setParentPose(local * childFrame);
+        joint->setChildPose(childFrame);
+        // Match the frictionless fixture; the legacy SDK joint friction defaults to 0.05.
+        joint->setFrictionCoefficient(0.0f);
+        for (auto a : {twist, PxArticulationAxis::eSWING1, PxArticulationAxis::eSWING2})
+            joint->setFrictionParams(a, PxJointFrictionParams(0, 0, 0));
+        if (ball) {
+            joint->setJointType(PxArticulationJointType::eSPHERICAL);
+            for (auto a : {twist, PxArticulationAxis::eSWING1, PxArticulationAxis::eSWING2})
+                joint->setMotion(a, PxArticulationMotion::eFREE);
+        } else {
+            joint->setJointType(PxArticulationJointType::eREVOLUTE);
+            joint->setMotion(twist, PxArticulationMotion::eLIMITED);
+            joint->setLimitParams(twist, PxArticulationLimit(lower, upper));
+            hinges.push_back(id);
+        }
+        links.push_back(link);
+        parents.push_back(parent);
+    }
+    scene->addArticulation(*tree);
+    std::vector<PxSphericalJoint*> loops;
+    for (unsigned i=0; i<edgeCount; ++i) {
+        unsigned a,b;
+        std::cin >> a >> b;
+        const PxVec3 anchorA = readVec();
+        const PxVec3 anchorB = readVec();
+        auto* joint = PxSphericalJointCreate(*physics,links.at(a),PxTransform(anchorA),links.at(b),PxTransform(anchorB));
+        if (!joint) return 4;
+        loops.push_back(joint);
+    }
+    PxU32 posIterations, velIterations;
+    tree->getSolverIterationCounts(posIterations, velIterations);
+    std::cout << PX_PHYSICS_VERSION_MAJOR << '.' << PX_PHYSICS_VERSION_MINOR << '.' << PX_PHYSICS_VERSION_BUGFIX
+              << ' ' << (desc.solverType == PxSolverType::eTGS ? "TGS" : "PGS") << ' '
+              << posIterations << ' ' << velIterations << '\n' << std::setprecision(10);
+    for (;;) {
+        for (auto id : hinges) {
+            auto* joint = links[id]->getInboundJoint();
+            std::cout << joint->getJointPosition(twist) << ' ' << joint->getJointVelocity(twist) << ' ';
+        }
+        for (auto* link : links) {
+            const auto pose = link->getGlobalPose();
+            std::cout << pose.p.x << ' ' << pose.p.y << ' ' << pose.p.z << ' '
+                      << pose.q.x << ' ' << pose.q.y << ' ' << pose.q.z << ' ' << pose.q.w << ' ';
+        }
+        std::cout << std::endl;
+        for (auto id : hinges) {
+            float torque;
+            if (!(std::cin >> torque)) goto finished;
+            if (torque == 0) continue;
+            auto* link = links[id];
+            auto* parent = links[parents[id]];
+            const PxTransform frame = parent->getGlobalPose() * link->getInboundJoint()->getParentPose();
+            const auto moment = frame.q.rotate(PxVec3(torque,0,0));
+            link->addTorque(moment);
+            if (parents[id] != 0) parent->addTorque(-moment);
+        }
+        scene->simulate(dt);
+        if (!scene->fetchResults(true)) return 5;
+    }
+finished:
+    for (auto* joint : loops) joint->release();
+    tree->release();
+    scene->release();
+    dispatcher->release();
+    PxCloseExtensions();
+    physics->release();
+    foundation->release();
+    return 0;
+}

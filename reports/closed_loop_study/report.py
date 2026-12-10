@@ -82,6 +82,101 @@ def table(head, rows):
     )
 
 
+def open_chain_section(root):
+    directory = root / "open-chain"
+    if not directory.exists():
+        return ""
+    labels = {
+        "vbd-closed": "Newton VBD · 闭链",
+        "vbd-open": "Newton VBD · 断环",
+        "featherstone-open": "Newton Featherstone · 树",
+        "physx-closed": "PhysX · 原生球铰闭链",
+        "physx-open": "PhysX · 断环",
+        "physx-direct": "PhysX · 断环，输出轴直驱",
+    }
+    rows = []
+    curves = {}
+    for name, label in labels.items():
+        row = json.loads((directory / (name + ".json")).read_text())
+        with np.load(directory / (name + ".npz")) as z:
+            curves[name] = {k: z[k] for k in ("t", "target", "output", "anchors")}
+        rows.append(
+            [
+                label,
+                " / ".join(f"{v:.3f}" for v in row["rms_deg"]),
+                " / ".join(f"{v:.2f}" for v in row["travel_deg"]),
+                f"{row['gap_peak_mm']:.4f}",
+                f"{row['span_peak_mm']:.4f}",
+                " / ".join(f"{v:.3f}" for v in row["motor_command_peak_nm"]),
+            ]
+        )
+    metrics = table(
+        [
+            "配置",
+            "X/Y 跟踪 RMS (°)",
+            "X/Y 实际行程 (°)",
+            "球头分离峰值 (mm)",
+            "跨距误差峰值 (mm)",
+            "A/B 电机峰值 (N·m)",
+        ],
+        rows,
+    )
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(2, 2, figsize=(10, 7.4), layout="constrained")
+    closed = curves["physx-closed"]
+    opened = curves["physx-open"]
+    direct = curves["physx-direct"]
+    for col, a in enumerate(axes[0]):
+        for data, key, label, color, ls in [
+            (closed, "target", "角度目标", DARK, "--"),
+            (closed, "output", "球铰闭链", MJ, "-"),
+            (opened, "output", "断环、电机驱动", VBD, "-"),
+            (direct, "output", "断环、输出轴直驱", "#5978a6", ":"),
+        ]:
+            a.plot(data["t"], np.rad2deg(data[key][:, col]), label=label, color=color, ls=ls, lw=1.7)
+        a.set_title(f"PhysX · {'XY'[col]} 轴", loc="left")
+        a.set_xlabel("仿真时间 (s)")
+        a.set_ylabel("输出角 (°)")
+        a.grid(alpha=0.17)
+    axes[0, 0].legend(loc="upper left", frameon=False, fontsize=8)
+    distances = np.linalg.norm(opened["anchors"][:, :2, 0] - opened["anchors"][:, :2, 1], axis=-1)
+    i = np.argmax(distances.max(axis=1))
+    projection = np.array([[0.78, -0.626, 0], [0, 0, 1]]).T
+    snapshots = [1000 * r["anchors"][i] @ projection for r in (closed, opened)]
+    all_points = np.vstack([a.reshape(-1, 2) for a in snapshots])
+    for col, (a, points) in enumerate(zip(axes[1], snapshots, strict=True)):
+        a.plot(*points[:2, 1].T, color=DARK, lw=5, solid_capstyle="round", label="台面两安装点")
+        for j, color in enumerate((VBD, MJ)):
+            rod = np.stack([points[2 + j, 1], points[j, 0]])
+            a.plot(*rod.T, color=color, lw=3, marker="o", ms=4, label=f"{'AB'[j]} 杆")
+            if col:
+                a.plot(*points[j].T, ls="--", lw=0.9, color=color)
+        a.set_xlim(all_points[:, 0].min() - 15, all_points[:, 0].max() + 15)
+        a.set_ylim(all_points[:, 1].min() - 16, all_points[:, 1].max() + 16)
+        a.set_aspect("equal", adjustable="box")
+        a.set_xlabel("水平投影 (mm)")
+        a.set_ylabel("高度 (mm)")
+        a.set_title(
+            f"{'球铰闭链' if col == 0 else '断环，虚线为脱开距离的投影'} · {int(round(opened['t'][i] * 1000))} ms",
+            loc="left",
+            fontsize=11,
+        )
+        if not col:
+            a.legend(fontsize=8, loc="lower left", frameon=False)
+    path = root / "open-chain-comparison.png"
+    fig.savefig(path, dpi=140)
+    plt.close(fig)
+    return f"""
+<section id="open-chain"><h2>去掉闭环后，电机能否驱动输出台</h2>
+<p>双推杆夹具的 X/Y 目标从零位分别到达 +5.73° / −4.01°。固定基座、重力开启、无碰撞，两个输出轴在零位受重力矩为零。断环组只去掉两根杆在输出台端的球铰，杆体、质量、惯量和电机端球铰都保留。闭链与断环组在原电机上运行同一个反馈控制器。每组 1,000 步，步长 1 ms。</p>
+{metrics}
+<p>三种树形运行的输出行程都是零，断环后电机扭矩传不到台面。表中的球头分离量是杆端到台面安装点的实际三维距离。断环时杆会绕电机端的球头自由摆动。另一个可直接用于简化模型的量是跨距误差，即两侧原安装点间距与设计杆长之差的绝对值。它在三组断环电机驱动模型中达到约 6.7 至 6.9 mm。</p>
+<img src="{embed(path, "image/png")}" alt="PhysX 三种驱动方式的两轴输出，以及同一时刻闭链与断环的杆件实际位置">
+<p>PhysX 5.9.2 使用原生 CPU reduced-coordinate articulation，默认 PGS、4 次位置迭代和 1 次速度迭代。闭链版本增设两个原生 PxSphericalJoint，摩擦、刚体阻尼与夹具的零值对齐。Newton VBD 为交付版 20 次局部迭代，Featherstone 使用无闭合边的关节树。各闭链组使用通用控制器算电机力矩，正向动力学均由所列求解器执行。</p>
+<p>输出轴直驱组额外改变了施力位置，将夹具的输出 PD 直接施加在 X/Y 轴，原电机命令恒为零。这种近似可测试输出姿态。用于电机选型、腰踝并联传动或杆件受力时，仍需要客户机构的闭链或经过验证的等效传动。以上均为合成夹具仿真。</p></section>"""
+
+
 def performance_section(root):
     records = [json.loads(p.read_text()) for p in sorted((root / "performance").glob("*.json"))]
     if not records:
@@ -278,13 +373,17 @@ def build(root):
     sparse_summary = "。".join(comparisons)
     if sparse_summary:
         sparse_summary += "。"
+    open_chain = open_chain_section(root)
+    open_link = (
+        '<p><a style="color:white" href="#open-chain">查看原生求解器闭链与断环对比</a></p>' if open_chain else ""
+    )
     performance = performance_section(root)
     performance_link = (
         '<p><a style="color:white" href="#performance">查看计算时间、资源占用与选参</a></p>' if performance else ""
     )
     body = f"""
 <header><div class="title"><span>机构仿真 / 闭链传动</span><h1>并联机构的运动与闭合误差</h1>
-<p>同一套传动模型、控制器和目标轨迹，在 Newton VBD 与 MuJoCo Warp 上独立运行。双推杆夹具的两路电机通过球头杆驱动同一个双轴输出台。</p>{performance_link}</div></header>
+<p>同一套传动模型、控制器和目标轨迹，在 Newton VBD 与 MuJoCo Warp 上独立运行。双推杆夹具的两路电机通过球头杆驱动同一个双轴输出台。</p>{performance_link}{open_link}</div></header>
 <main><section><h2>双推杆同步回放</h2>{movie(root, "two_rods")}
 <p class="note">1 秒仿真以 0.2 倍速播放。上方浅色平台随输出体运动，浅灰轮廓标记初始姿态。橙、绿分别为 A、B 推杆。下方灰杆标记两个固定电机轴的位置。平台轮廓和杆宽用于辨认机构，安装点位置、杆件姿态与输出角取自独立仿真。误差曲线取每 1 ms 的数据，视频每 8 ms 取一帧。</p>
 <details><summary>另外两个合成夹具的同步动画</summary><h3>平面四杆</h3>{movie(root, "fourbar")}<h3>相交转轴点约束</h3>{movie(root, "gimbal")}<p class="note">橙绿轮廓用于区分输入端、输出端。点约束夹具的弯折轮廓随刚体姿态绘制。</p></details></section>
@@ -298,7 +397,7 @@ def build(root):
 <p>把重力从 9.81 m/s² 降到零，保持指令和控制增益不变，两个后端的 X / Y 输出差 RMS 从 {comp[0]:.3f}° / {comp[1]:.3f}° 降至 {comp_zero[0]:.3f}° / {comp_zero[1]:.3f}°。这一对照说明载荷影响了两套闭环系统的响应。它不能把全部角度差唯一分解为重力、积分和反馈各自的贡献。</p></section>
 <section><h2>交付版与块稀疏 VBD</h2><p>交付基线使用公开 Newton <code>5e514c60</code> 的逐刚体局部更新，每次按颜色组解各刚体的 6×6 系统。块稀疏对照使用实验分支 <code>d7349889</code>，在同一分支中将全部树关节和闭环球铰分到同一个 articulation。局部与块稀疏模式均使用相同几何、20 次迭代、相同材料和控制器，块稀疏松弛系数为 1。</p>{sparse}
 <p>{sparse_summary}块稀疏模式联立求解同一机构中不同刚体的关节耦合，材料参数仍决定关节的柔顺性。每一对局部与稀疏数据在同一实验分支内比较。交付版的数据另列在前表。</p></section>
-{performance}<details><summary>复现实验条件与资料</summary><p>NVIDIA RTX PRO 4500 Blackwell、Warp 1.19.0、MuJoCo / MuJoCo Warp 3.17.0。1 ms 固定步长，共 1,000 步。两个独立反馈回路各自生成电机指令，双杆电机限幅均为 1.2 N·m。计算 RMS 时排除初始帧。最大铰点分离在四个球头和所有完成的物理步中取最大值。各运行的峰值可以落在不同时间或不同球头。测试为固定基座、无碰撞合成夹具，无实体测量。</p>
+{open_chain}{performance}<details><summary>复现实验条件与资料</summary><p>NVIDIA RTX PRO 4500 Blackwell、Warp 1.19.0、MuJoCo / MuJoCo Warp 3.17.0。1 ms 固定步长，共 1,000 步。两个独立反馈回路各自生成电机指令，双杆电机限幅均为 1.2 N·m。计算 RMS 时排除初始帧。最大铰点分离在四个球头和所有完成的物理步中取最大值。各运行的峰值可以落在不同时间或不同球头。测试为固定基座、无碰撞合成夹具，无实体测量。</p>
 <p>代码入口为 <code>reports/closed_loop_study/record.py</code>。校核资料包括 <a href="https://github.com/skulkar22/newton/blob/d734988948883c6db96fb0c00f5b2e0d47e736c5/newton/_src/solvers/vbd/solver_vbd.py#L1221-L1231">实验分支的块稀疏 VBD 实现</a> 和 <a href="https://mujoco.readthedocs.io/en/stable/modeling.html#solver-parameters">MuJoCo 约束参数</a>。</p></details></main>"""
     style = """*{box-sizing:border-box}body{margin:0;font:17px/1.72 system-ui,sans-serif;color:#203736;background:#f6f6f0}
 header{background:#163e39;color:white;padding:38px 7vw}.title,main{max-width:1050px;margin:auto}header span{color:#adcec4;font-size:15px}h1{font-size:clamp(30px,4vw,49px);margin:6px 0 12px;line-height:1.25}header p{margin:0;max-width:820px}main{padding:8px 26px 60px}
