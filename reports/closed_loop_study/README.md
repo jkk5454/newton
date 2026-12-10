@@ -68,3 +68,17 @@ g++ -std=c++17 -O2 -DNDEBUG -DPX_PHYSX_STATIC_LIB -I"$physx_sdk/include" \
 ```
 
 PhysX 每步从 SDK 的缩减坐标关节读取角度、速度，按各刚体实际位姿独立重建安装点。滑动、碰撞与地面接触均关闭，按夹具设置关闭关节摩擦与刚体阻尼。驱动使用等大反向力矩。原始文件 `open-chain/*.npz` 含输出角、电机角、施加的各通道力矩、锚点与设计跨距残差。角度用 rad，距离用 m，力矩用 N·m。几何峰值和跟踪 RMS 使用全部 1,000 个已完成的物理步。杆端自由摆动时，球头分离量可能远大于原两安装点间距相对设计杆长的误差。
+
+## 保留球铰闭链，比较三种传动映射
+
+使用上面编译的 PhysX 驱动。三组动力学实验均在完整双推杆机构上，用相同的控制增益和实际输出角反馈。唯一改变的是从输出轴目标到电机角、速度和力矩的换算。目标依次为 (15°, 0°)、(0°, −15°)、(−15°, 0°)、(0°, 15°)、(10°, −10°)，各段都从零位出发、保持、返回零位并再次保持。总时长 7 s。
+
+完整闭链映射按两根杆的几何逐姿态换算。零位双轴耦合近似使用固定矩阵 `[[-0.70, 1.40], [1.28, 0.52]]`（行为电机 A、B，列为输出 X、Y，单位 rad/rad）。独立轴近似保留每台电机的主传动比，矩阵为 `[[0, 1.40], [1.28, 0]]`。另一次运动学回放使用完整闭链组记录的同一条双电机编码器轨迹。将三种映射解出的关节角逐帧写入仅含两个输出铰的原生 PhysX 串联模型，通过驱动的 `--fk` 模式更新正运动学，从台面世界姿态恢复 X、Y 并与闭链读数比较。
+
+```sh
+"$study_python" -m reports.closed_loop_study.serial_mapping "$study_output/serial-mapping" --physx-driver "$study_output/physx-fixture"
+"$study_python" -m reports.closed_loop_study.render_serial_mapping "$study_output"
+"$study_python" reports/closed_loop_study/report.py "$study_output"
+```
+
+`serial-mapping/results.json` 汇总两组实验。`modes` 内的 `first_hold_deg` 为首段保持后半程 (0.57, 0.70] s 的实测输出均值；`site_peak_mm` 为两个台面安装点相对目标位置的最大偏移；`gap_peak_um` 为四个球铰的最大锚点分离。`same_encoder` 给出三种换算的估计误差。`serial-mapping/encoders.npz` 保留相同时间和电机读数、闭链实际输出及三组串联模型回读角，其余三个 NPZ 保留各自的命令目标、实测角、力矩、闭合及台面误差和用于回放的刚体位姿。逐步数据每 1 ms 采样，角度为 rad、距离为 m，动画位姿每 20 ms 采样。报告开头可直接播放对照，也可单独打开 `serial-mapping.mp4`。

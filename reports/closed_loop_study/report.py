@@ -82,6 +82,75 @@ def table(head, rows):
     )
 
 
+def serial_mapping_section(root):
+    directory = root / "serial-mapping"
+    if not (directory / "results.json").is_file():
+        return ""
+    import matplotlib.pyplot as plt
+
+    results = json.loads((directory / "results.json").read_text())
+    labels = {
+        "closed_geometry": "完整闭链映射",
+        "coupled_linear": "零位双轴耦合映射",
+        "independent": "独立轴固定传动比",
+    }
+    colors = {"closed_geometry": MJ, "coupled_linear": "#486dae", "independent": VBD}
+    control_rows, encoder_rows = [], []
+
+    def pair(angles, digits=2):
+        return " / ".join(f"{v:.{digits}f}" for v in angles)
+
+    with np.load(directory / "encoders.npz") as trace:
+        fig, axes = plt.subplots(2, 1, figsize=(10, 4.4), layout="constrained", sharex=True, sharey=True)
+        for key, label in labels.items():
+            row = results["modes"][key]
+            control_rows.append(
+                [
+                    label,
+                    pair(row["first_hold_deg"]),
+                    pair(row["rms_deg"]),
+                    f"{row['site_peak_mm']:.2f}",
+                    f"{row['gap_peak_um']:.2f}",
+                ]
+            )
+            encoder = results["same_encoder"][key]
+            encoder_rows.append([label, pair(encoder["rms_deg"], 4), pair(encoder["peak_deg"], 4)])
+            err = np.rad2deg(trace[key] - trace["measured"])
+            for j, axis in enumerate(axes):
+                axis.plot(trace["t"], err[:, j], label=label, color=colors[key], lw=1.8)
+        for axis, name in zip(axes, ("X", "Y"), strict=True):
+            axis.set_ylabel(f"{name} 轴角差 (°)")
+            axis.grid(alpha=0.22)
+        axes[0].legend(loc="upper right", ncol=3, frameon=False, fontsize=8)
+        axes[1].set_xlabel("仿真时间 (s)")
+        fig.savefig(root / "serial-encoder-error.png", dpi=125)
+        plt.close(fig)
+    control = table(
+        [
+            "电机指令换算",
+            "首段实测 X / Y (°)",
+            "全程跟踪 RMS X / Y (°)",
+            "台面安装点最大偏移 (mm)",
+            "最大球铰分离 (µm)",
+        ],
+        control_rows,
+    )
+    encoders = table(["编码器换算", "估计误差 RMS X / Y (°)", "最大绝对估计误差 X / Y (°)"], encoder_rows)
+    exact, independent = (results["first_motor_ref_deg"][key] for key in ("closed_geometry", "independent"))
+    rows = results["modes"]
+    return f"""<section id="serial-mapping"><h2>只让 X 轴转动，Y 轴为什么也动了</h2>
+<p>给双推杆台面下发 X = 15°、Y = 0°。完整闭链映射下，Y 轴在保持段平均为 <b>{rows["closed_geometry"]["first_hold_deg"][1]:+.2f}°</b>。将两台电机各自当作一个独立输出轴，Y 轴偏到 <b>{rows["independent"]["first_hold_deg"][1]:+.2f}°</b>。两次都由原生 PhysX 5.9.2 推进，保留相同的两根杆和四个球铰。</p>
+{movie(root, "serial-mapping")}
+<p class="note">蓝色轮廓为目标台面。下方曲线为 Y 轴实际角减去目标角。仿真 7 s，以 0.5 倍速播放。首段读数取 0.57 s 至 0.70 s 保持区间的平均值，台面安装点偏移取两个杆端相对目标台面相应点的最大三维距离。</p>
+<p>本夹具中两个电机都参与 X 轴运动。要达到首段目标，闭链几何要求 A、B 电机分别到 {exact[0]:+.2f}° 和 {exact[1]:+.2f}°。按独立轴换算，会给出 {independent[0]:.2f}° 和 {independent[1]:+.2f}°。两台电机配合发生变化，台面因而倾向 Y 轴。三组均使用同一组增益、真实输出反馈、重力、关节和时间步，电机均未触及力矩限幅。</p>
+{control}
+<h3>给原生串联模型相同的电机读数</h3>
+<p>另取完整闭链运行的同一条双电机编码器记录。逐帧用三种方法换算为 X、Y 角，写入原生 PhysX 双转轴串联模型，读取台面世界姿态，再与闭链运行同一时刻的实际台面角比较。这组试验只回放运动学，没有重新运行控制器。图中正值表示从串联台面读出的角度大于闭链参考。</p>
+{encoders}
+<img src="{embed(root / "serial-encoder-error.png", "image/png")}" alt="相同电机输入下三种传动映射的 X 与 Y 角估计误差">
+<p>串联模型从世界姿态读回的角度与写入的关节角最大相差 {results["native_tree_readback_max_deg"]:.6f}°。同一原生模型采用完整传动映射后，误差随之下降。这里测得的是此合成夹具、运动范围与反馈配置下的传动近似误差。</p></section>"""
+
+
 def open_chain_section(root):
     directory = root / "open-chain"
     if not directory.exists():
@@ -373,6 +442,12 @@ def build(root):
     sparse_summary = "。".join(comparisons)
     if sparse_summary:
         sparse_summary += "。"
+    serial_section = serial_mapping_section(root)
+    serial_link = (
+        '<p><a style="color:white" href="#serial-mapping">查看 PhysX 独立轴换算与闭链映射对照</a></p>'
+        if serial_section
+        else ""
+    )
     open_chain = open_chain_section(root)
     open_link = (
         '<p><a style="color:white" href="#open-chain">查看原生求解器闭链与断环对比</a></p>' if open_chain else ""
@@ -383,8 +458,8 @@ def build(root):
     )
     body = f"""
 <header><div class="title"><span>机构仿真 / 闭链传动</span><h1>并联机构的运动与闭合误差</h1>
-<p>同一套传动模型、控制器和目标轨迹，在 Newton VBD 与 MuJoCo Warp 上独立运行。双推杆夹具的两路电机通过球头杆驱动同一个双轴输出台。</p>{performance_link}{open_link}</div></header>
-<main><section><h2>双推杆同步回放</h2>{movie(root, "two_rods")}
+<p>双推杆夹具的两路电机通过球头杆驱动同一个双轴输出台。原生 PhysX 对照检验传动建模误差，Newton VBD 与 MuJoCo Warp 对照检验输出跟踪与球铰闭合。</p>{serial_link}{performance_link}{open_link}</div></header>
+<main>{serial_section}<section><h2>双推杆同步回放</h2>{movie(root, "two_rods")}
 <p class="note">1 秒仿真以 0.2 倍速播放。上方浅色平台随输出体运动，浅灰轮廓标记初始姿态。橙、绿分别为 A、B 推杆。下方灰杆标记两个固定电机轴的位置。平台轮廓和杆宽用于辨认机构，安装点位置、杆件姿态与输出角取自独立仿真。误差曲线取每 1 ms 的数据，视频每 8 ms 取一帧。</p>
 <details><summary>另外两个合成夹具的同步动画</summary><h3>平面四杆</h3>{movie(root, "fourbar")}<h3>相交转轴点约束</h3>{movie(root, "gimbal")}<p class="note">橙绿轮廓用于区分输入端、输出端。点约束夹具的弯折轮廓随刚体姿态绘制。</p></details></section>
 <section><h2>角度跟踪与铰点闭合</h2><p>角度跟踪量的是输出轴偏离目标多少。闭合量的是同一球铰两侧的安装点分开多少。后者是仿真约束残差，实际关节的装配间隙需要另外测量。双推杆的交付默认值如下。</p>{default}
@@ -397,7 +472,7 @@ def build(root):
 <p>把重力从 9.81 m/s² 降到零，保持指令和控制增益不变，两个后端的 X / Y 输出差 RMS 从 {comp[0]:.3f}° / {comp[1]:.3f}° 降至 {comp_zero[0]:.3f}° / {comp_zero[1]:.3f}°。这一对照说明载荷影响了两套闭环系统的响应。它不能把全部角度差唯一分解为重力、积分和反馈各自的贡献。</p></section>
 <section><h2>交付版与块稀疏 VBD</h2><p>交付基线使用公开 Newton <code>5e514c60</code> 的逐刚体局部更新，每次按颜色组解各刚体的 6×6 系统。块稀疏对照使用实验分支 <code>d7349889</code>，在同一分支中将全部树关节和闭环球铰分到同一个 articulation。局部与块稀疏模式均使用相同几何、20 次迭代、相同材料和控制器，块稀疏松弛系数为 1。</p>{sparse}
 <p>{sparse_summary}块稀疏模式联立求解同一机构中不同刚体的关节耦合，材料参数仍决定关节的柔顺性。每一对局部与稀疏数据在同一实验分支内比较。交付版的数据另列在前表。</p></section>
-{open_chain}{performance}<details><summary>复现实验条件与资料</summary><p>NVIDIA RTX PRO 4500 Blackwell、Warp 1.19.0、MuJoCo / MuJoCo Warp 3.17.0。1 ms 固定步长，共 1,000 步。两个独立反馈回路各自生成电机指令，双杆电机限幅均为 1.2 N·m。计算 RMS 时排除初始帧。最大铰点分离在四个球头和所有完成的物理步中取最大值。各运行的峰值可以落在不同时间或不同球头。测试为固定基座、无碰撞合成夹具，无实体测量。</p>
+{open_chain}{performance}<details><summary>复现实验条件与资料</summary><p>Newton 双后端实验使用 NVIDIA RTX PRO 4500 Blackwell、Warp 1.19.0、MuJoCo / MuJoCo Warp 3.17.0。基线与断环实验各 1,000 步，PhysX 传动映射扫轴实验各 7,000 步，步长均为 1 ms。各反馈回路独立生成电机指令，双杆电机限幅均为 1.2 N·m。计算 RMS 时排除初始帧。最大铰点分离在四个球头和所有完成的物理步中取最大值。各运行的峰值可以落在不同时间或不同球头。测试为固定基座、无碰撞合成夹具，无实体测量。</p>
 <p>代码入口为 <code>reports/closed_loop_study/record.py</code>。校核资料包括 <a href="https://github.com/skulkar22/newton/blob/d734988948883c6db96fb0c00f5b2e0d47e736c5/newton/_src/solvers/vbd/solver_vbd.py#L1221-L1231">实验分支的块稀疏 VBD 实现</a> 和 <a href="https://mujoco.readthedocs.io/en/stable/modeling.html#solver-parameters">MuJoCo 约束参数</a>。</p></details></main>"""
     style = """*{box-sizing:border-box}body{margin:0;font:17px/1.72 system-ui,sans-serif;color:#203736;background:#f6f6f0}
 header{background:#163e39;color:white;padding:38px 7vw}.title,main{max-width:1050px;margin:auto}header span{color:#adcec4;font-size:15px}h1{font-size:clamp(30px,4vw,49px);margin:6px 0 12px;line-height:1.25}header p{margin:0;max-width:820px}main{padding:8px 26px 60px}

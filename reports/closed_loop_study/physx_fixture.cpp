@@ -3,6 +3,7 @@
 #include "PxPhysicsAPI.h"
 #include <iomanip>
 #include <iostream>
+#include <string_view>
 #include <vector>
 
 using namespace physx;
@@ -25,7 +26,9 @@ static PxQuat readQuat() {
     return q.getNormalized();
 }
 
-int main() {
+int main(int argc, char** argv) {
+    const bool replay = argc == 2 && std::string_view(argv[1]) == "--fk";
+    if (argc > 1 && !replay) return 1;
     unsigned count, edgeCount;
     float dt;
     if (!(std::cin >> count >> edgeCount >> dt)) return 1;
@@ -106,7 +109,7 @@ int main() {
     tree->getSolverIterationCounts(posIterations, velIterations);
     std::cout << PX_PHYSICS_VERSION_MAJOR << '.' << PX_PHYSICS_VERSION_MINOR << '.' << PX_PHYSICS_VERSION_BUGFIX
               << ' ' << (desc.solverType == PxSolverType::eTGS ? "TGS" : "PGS") << ' '
-              << posIterations << ' ' << velIterations << '\n' << std::setprecision(10);
+              << posIterations << ' ' << velIterations << (replay ? " FK" : "") << '\n' << std::setprecision(10);
     for (;;) {
         for (auto id : hinges) {
             auto* joint = links[id]->getInboundJoint();
@@ -118,6 +121,15 @@ int main() {
                       << pose.q.x << ' ' << pose.q.y << ' ' << pose.q.z << ' ' << pose.q.w << ' ';
         }
         std::cout << std::endl;
+        if (replay) {
+            for (auto id : hinges) {
+                float angle;
+                if (!(std::cin >> angle)) goto finished;
+                links[id]->getInboundJoint()->setJointPosition(twist, angle);
+            }
+            tree->updateKinematic(PxArticulationKinematicFlag::ePOSITION);
+            continue;
+        }
         for (auto id : hinges) {
             float torque;
             if (!(std::cin >> torque)) goto finished;
