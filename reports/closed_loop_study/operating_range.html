@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>双推杆闭链 · GPU 参数范围实测</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f6f7f2;
+        color: #1c3536;
+        font:
+          16px/1.55 system-ui,
+          sans-serif;
+      }
+      main,
+      header > div {
+        max-width: 1220px;
+        margin: auto;
+        padding: 0 22px;
+      }
+      header {
+        background: #193b3c;
+        color: white;
+        padding: 25px 0;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(24px, 4vw, 36px);
+      }
+      header p {
+        margin: 6px 0 0;
+        color: #d8e6df;
+      }
+      main {
+        padding-bottom: 54px;
+      }
+      h2 {
+        font-size: 23px;
+        margin: 27px 0 7px;
+      }
+      h3 {
+        font-size: 18px;
+        margin: 13px 0 5px;
+      }
+      p {
+        margin: 6px 0 10px;
+      }
+      .filters {
+        display: flex;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 12px 0;
+      }
+      .filters label {
+        display: flex;
+        flex-direction: column;
+        font-size: 14px;
+        gap: 3px;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+      }
+      input,
+      select {
+        padding: 5px 9px;
+        border: 1px solid #9dafa7;
+        background: white;
+        border-radius: 4px;
+      }
+      input {
+        width: 6em;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+      .table {
+        overflow: auto;
+      }
+      table {
+        border-collapse: collapse;
+        background: #fff;
+        width: 100%;
+        font-variant-numeric: tabular-nums;
+      }
+      th,
+      td {
+        white-space: nowrap;
+        padding: 6px 9px;
+        border-bottom: 1px solid #d2ddd6;
+        text-align: right;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      th {
+        background: #e5ede6;
+      }
+      .mini th,
+      .mini td {
+        text-align: center;
+        font-size: 14px;
+        padding: 4px;
+      }
+      .mini td {
+        padding: 0;
+      }
+      .mini button {
+        display: block;
+        width: 100%;
+        border: 0;
+        padding: 6px 2px;
+        cursor: pointer;
+        font-variant-numeric: tabular-nums;
+      }
+      .ok {
+        background: #d9ede0;
+      }
+      .fail {
+        background: #f9e0c5;
+      }
+      .interrupted {
+        background: #e8e4ea;
+      }
+      .chosen {
+        outline: 2px solid #355a8f;
+        outline-offset: -2px;
+      }
+      .hint {
+        color: #47615b;
+        font-size: 14px;
+      }
+      .summary {
+        font-size: 18px;
+      }
+      summary {
+        font-weight: 600;
+        cursor: pointer;
+      }
+      details {
+        margin: 12px 0;
+      }
+      a {
+        color: #166568;
+      }
+      .key {
+        display: inline-block;
+        padding: 0 7px;
+      }
+      .code {
+        font-family: monospace;
+      }
+      @media (max-width: 800px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .grid article {
+          max-width: 520px;
+        }
+        .mini button {
+          padding: 7px;
+        }
+        .filters {
+          gap: 8px;
+        }
+        main,
+        header > div {
+          padding-left: 14px;
+          padding-right: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>双推杆闭链的工作范围</h1>
+        <p>
+          PhysX GPU、MuJoCo Warp 与块稀疏 VBD · 固定基座合成台架 · 同一张 RTX
+          PRO 4500 Blackwell
+        </p>
+      </div>
+    </header>
+    <main>
+      <h2>在什么条件下能同时达到角度与闭合要求？</h2>
+      <p>
+        每个后端独立驱动同一双轴机构。三档台面质量、三档轨迹频率与三档物理步长完全交叉。控制器始终每
+        5 ms 更新一次，两个电机各限幅 1.2 N·m。可以输入客户的容差，重新统计这 27
+        个点。
+      </p>
+      <div class="filters">
+        <label
+          >逐轴 RMS 上限 (°)<input
+            type="number"
+            id="angle"
+            min="0"
+            step=".1"
+            value="1" /></label
+        ><label
+          >球铰分离上限 (mm)<input
+            type="number"
+            id="gap"
+            min="0"
+            step=".01"
+            value=".1" /></label
+        ><label
+          >杆长残差上限 (mm)<input
+            type="number"
+            id="span"
+            min="0"
+            step=".01"
+            value=".1"
+        /></label>
+      </div>
+      <div class="table" id="overview"></div>
+      <p id="coverage"></p>
+      <p class="summary" id="counts"></p>
+      <div class="filters">
+        <label
+          >求解器配置<select id="profile">
+            <option value="base">基线</option>
+            <option value="alternate">替代参数</option>
+          </select></label
+        ><label
+          >物理步长<select id="dt">
+            <option value="1">1 ms</option>
+            <option selected value="2.5">2.5 ms</option>
+            <option value="5">5 ms</option>
+          </select></label
+        >
+        <label
+          >矩阵单元显示<select id="quantity">
+            <option value="rms">较差轴 RMS (°)</option>
+            <option value="gap_mm">最大球铰分离 (mm)</option>
+            <option value="span_mm">最大杆长残差 (mm)</option>
+            <option value="sat_pct">饱和控制周期 (%)</option>
+            <option value="cycle_ms">控制周期墙钟中位数 (ms)</option>
+          </select></label
+        >
+      </div>
+      <p class="hint">
+        列为 X 轴频率，Y 轴频率翻倍。行是台面质量。<span class="key ok"
+          >✓ 全部达标</span
+        >
+        <span class="key fail">× 有超限</span>
+        <span class="key interrupted">中断</span>
+        点击单元查看同一工况的三个后端。
+      </p>
+      <div class="grid" id="matrices"></div>
+      <h2 id="detail-title"></h2>
+      <div class="table" id="detail"></div>
+      <p class="hint">
+        角误差按相同的 200 个控制时刻取
+        RMS。四个球铰与两根杆取每个物理步采样的绝对峰值，切换步长会改变采样密度。数据包同时保存
+        5 ms 对齐的峰值。饱和比例按至少一台电机达到力矩上限的控制周期计算。
+      </p>
+      <h2>保持工况，单独改变一个参数</h2>
+      <p id="example"></p>
+      <div class="filters">
+        <label
+          >工况<select id="anchor">
+            <option value="mid">2.5 kg · 2 Hz · 2.5 ms</option>
+            <option value="stress">10 kg · 4 Hz · 2.5 ms</option>
+          </select></label
+        ><label
+          >后端<select id="engine">
+            <option value="physx">PhysX GPU</option>
+            <option value="mjwarp">MuJoCo Warp</option>
+            <option value="sparse">块稀疏 VBD</option>
+          </select></label
+        >
+      </div>
+      <div class="table" id="tuning"></div>
+      <p class="hint">
+        两个工况的基线各重复三次。外部参数变体在中载工况执行，每个变体单独运行一次。
+      </p>
+      <h2>计算代价</h2>
+      <div class="table" id="resources"></div>
+      <p>
+        上表取中载工况基线三次的中位数。每次舍弃最初 20
+        个控制周期后，再计算该次中位数和 P95。计时覆盖单环境 Python
+        控制器、各物理子步和同步状态读回，PhysX
+        包含进程通信。额外的两杆跨距审计、磁盘写入、初始化及 JIT
+        不计时。驻留显存按该次结束时后端 GPU 进程读取，主存为控制进程和 SDK
+        子进程 RSS 之和。内存包含上下文及缓存，数值不代表峰值。
+      </p>
+      <details>
+        <summary>输入、求解器设置和统计口径</summary>
+        <p>
+          时间从静止开始，共 1 s。X / Y 输出角分别在 0 至 +0.10 rad 和 0 至
+          −0.07 rad
+          间做余弦往返。台面质量与三个主惯量同比缩放，包含重力，无地面接触和碰撞。控制器保持相同闭链映射、增益及力矩限幅。
+        </p>
+        <p>
+          PhysX SDK 5.9.2 使用 GPU TGS 8 次位置迭代及 1 次速度迭代。MuJoCo Warp
+          的两条 connect 等式在主网格中固定时间常数为 10 ms、阻尼比为 1。块稀疏
+          VBD 使用 8 次迭代、线性刚度 10⁵ N/m、角刚度 10⁵
+          N·m/rad。替代网格分别只改变一项：PhysX TGS 位置迭代改为 32，MuJoCo
+          Warp 时间常数请求值改为 3 ms，VBD 线性刚度改为 5×10⁵ N/m。MuJoCo Warp
+          的有效时间常数受两倍物理步长下限限制，替代网格三个步长分别对应
+          3、5、10 ms。三个引擎的迭代数对应不同运算。
+        </p>
+        <p>
+          三个通过条件同时生效。饱和率和计算成本单独显示。误差统计排除初始帧。若发生数值中断或控制器无法求解，记录首次失败并计作未通过。两个网格每点每配置每后端一次，两个指定工况再独立复测两次。频率、质量和步长仅在采样点验证，不对格点之间插值。数据不含真实机构测量或训练吞吐。
+        </p>
+      </details>
+    </main>
+    <script type="application/json" id="source">
+      __DATA__
+    </script>
+    <script>
+      const d = JSON.parse(document.getElementById("source").textContent),
+        rows = d.rows,
+        engines = ["physx", "mjwarp", "sparse"],
+        names = {
+          physx: "PhysX GPU",
+          mjwarp: "MuJoCo Warp",
+          sparse: "块稀疏 VBD",
+        };
+      const variants = {
+        base: "基线",
+        iter4: "位置迭代 4",
+        iter32: "位置迭代 32",
+        iter2: "迭代 2",
+        iter20: "迭代 20",
+        k20k: "线性刚度 2×10⁴ N/m",
+        k500k: "线性刚度 5×10⁵ N/m",
+        tau3: "τ 请求 3 ms（有效 5 ms）",
+        tau20: "τ 20 ms",
+        amplitude: "目标幅值 ×2.5",
+        torque: "电机上限 0.3 N·m",
+        offset: "台面质心沿 X 偏移 +4 cm",
+      };
+      const alternate = { physx: "iter32", mjwarp: "tau3", sparse: "k500k" };
+      const by = (id) => document.getElementById(id),
+        num = (v, n = 3) => (Number.isFinite(v) ? v.toFixed(n) : "—");
+      let mass = 2.5,
+        hz = 2;
+      function thresholds() {
+        return ["angle", "gap", "span"].map((id, i) => {
+          const v = by(id).valueAsNumber;
+          return Number.isFinite(v) && v >= 0 ? v : [1, 0.1, 0.1][i];
+        });
+      }
+      function reasons(r) {
+        if (!r.metrics) return ["中断"];
+        const m = r.metrics,
+          [a, g, s] = thresholds();
+        return [
+          Math.max(...m.rms_deg) > a ? "角度" : "",
+          m.gap_mm > g ? "球铰" : "",
+          m.span_mm > s ? "杆长" : "",
+        ].filter(Boolean);
+      }
+      function table(header, rs) {
+        return (
+          "<table><thead><tr>" +
+          header.map((h) => "<th>" + h + "</th>").join("") +
+          "</tr></thead><tbody>" +
+          rs
+            .map(
+              (row) =>
+                "<tr>" +
+                row.map((c) => "<td>" + c + "</td>").join("") +
+                "</tr>",
+            )
+            .join("") +
+          "</tbody></table>"
+        );
+      }
+      function line(r, label) {
+        const m = r.metrics;
+        if (!m) return [label, "—", "—", "—", "—", "—", "—", "中断"];
+        return [
+          label,
+          ...m.rms_deg.map((v) => num(v)),
+          num(m.gap_mm, 4),
+          num(m.span_mm, 4),
+          num(m.sat_pct, 1),
+          num(m.cycle_ms, 2),
+          reasons(r).join("、") || "通过",
+        ];
+      }
+      const heads = [
+        "后端",
+        "X RMS (°)",
+        "Y RMS (°)",
+        "球铰峰值 (mm)",
+        "杆长峰值 (mm)",
+        "饱和 (%)",
+        "周期 (ms)",
+        "判定 / 超限项",
+      ];
+      function refresh() {
+        const dt = Number(by("dt").value),
+          quantity = by("quantity").value;
+        const base = rows.filter(
+          (r) =>
+            r.repeat === 1 &&
+            r.variant ===
+              (by("profile").value === "base" ? "base" : alternate[r.backend]),
+        );
+        by("overview").innerHTML = table(
+          ["后端", "基线参数", "基线通过", "替代参数", "替代通过"],
+          engines.map((e, i) => {
+            const count = (v) =>
+              rows.filter(
+                (r) =>
+                  r.backend === e &&
+                  r.repeat === 1 &&
+                  r.variant === v &&
+                  !reasons(r).length,
+              ).length + "/27";
+            return [
+              names[e],
+              ["TGS 8", "τ 10 ms", "线性刚度 10⁵ N/m"][i],
+              count("base"),
+              ["TGS 32", "τ 请求 3 ms", "线性刚度 5×10⁵ N/m"][i],
+              count(alternate[e]),
+            ];
+          }),
+        );
+        const accepted = (engine) =>
+          new Set(
+            rows
+              .filter(
+                (r) =>
+                  r.backend === engine &&
+                  r.variant === alternate[engine] &&
+                  r.repeat === 1 &&
+                  !reasons(r).length,
+              )
+              .map((r) => [r.mass_kg, r.x_hz, r.dt_ms].join("/")),
+          );
+        const physxPoints = accepted("physx"),
+          sparsePoints = accepted("sparse");
+        const shared = [...physxPoints].filter((id) =>
+          sparsePoints.has(id),
+        ).length;
+        by("coverage").textContent =
+          "按当前容差，在相同的 27 个点上，TGS 32 与高刚度 VBD 共同通过 " +
+          shared +
+          " 个，只有 TGS 32 通过的有 " +
+          (physxPoints.size - shared) +
+          " 个，只有高刚度 VBD 通过的有 " +
+          (sparsePoints.size - shared) +
+          " 个。";
+        by("counts").textContent =
+          "当前配置 · " +
+          engines
+            .map(
+              (e) =>
+                names[e] +
+                " " +
+                base.filter((r) => r.backend === e && !reasons(r).length)
+                  .length +
+                "/27",
+            )
+            .join("　·　");
+        by("matrices").innerHTML = engines
+          .map(
+            (e) =>
+              "<article><h3>" +
+              names[e] +
+              '</h3><table class="mini"><thead><tr><th>kg / Hz</th><th>1</th><th>2</th><th>4</th></tr></thead><tbody>' +
+              [0.25, 2.5, 10]
+                .map(
+                  (m) =>
+                    "<tr><th>" +
+                    m +
+                    "</th>" +
+                    [1, 2, 4]
+                      .map((f) => {
+                        const r = base.find(
+                            (r) =>
+                              r.backend === e &&
+                              r.mass_kg === m &&
+                              r.x_hz === f &&
+                              r.dt_ms === dt,
+                          ),
+                          z = r.metrics,
+                          ok = !reasons(r).length,
+                          x = z
+                            ? quantity === "rms"
+                              ? Math.max(...z.rms_deg)
+                              : z[quantity]
+                            : null;
+                        return (
+                          '<td><button aria-label="' +
+                          names[e] +
+                          " " +
+                          m +
+                          " kg " +
+                          f +
+                          ' Hz" data-m="' +
+                          m +
+                          '" data-f="' +
+                          f +
+                          '" class="' +
+                          (!z ? "interrupted" : ok ? "ok" : "fail") +
+                          (m === mass && f === hz ? " chosen" : "") +
+                          '">' +
+                          (!z
+                            ? "中断"
+                            : (ok ? "✓ " : "× ") +
+                              num(x, quantity === "sat_pct" ? 1 : 3)) +
+                          "</button></td>"
+                        );
+                      })
+                      .join("") +
+                    "</tr>",
+                )
+                .join("") +
+              "</tbody></table></article>",
+          )
+          .join("");
+        by("detail-title").textContent =
+          mass + " kg · X " + hz + " Hz / Y " + 2 * hz + " Hz · " + dt + " ms";
+        by("detail").innerHTML = table(
+          heads,
+          engines.map((e) => {
+            const r = base.find(
+              (r) =>
+                r.backend === e &&
+                r.mass_kg === mass &&
+                r.x_hz === hz &&
+                r.dt_ms === dt,
+            );
+            return line(r, names[e]);
+          }),
+        );
+        const middle = (e, v) =>
+          rows.find(
+            (r) =>
+              r.backend === e &&
+              r.variant === v &&
+              r.repeat === 1 &&
+              r.mass_kg === 2.5 &&
+              r.x_hz === 2 &&
+              r.dt_ms === 2.5,
+          )?.metrics;
+        const p8 = middle("physx", "base"),
+          p32 = middle("physx", "iter32"),
+          v8 = middle("sparse", "base"),
+          v20 = middle("sparse", "iter20"),
+          vstiff = middle("sparse", "k500k");
+        by("example").textContent =
+          p8 && p32 && v8 && v20 && vstiff
+            ? "中载工况下，PhysX 从 TGS 8 增至 32，球铰分离由 " +
+              num(p8.gap_mm, 4) +
+              " 变为 " +
+              num(p32.gap_mm, 4) +
+              " mm，较差轴 RMS 由 " +
+              num(Math.max(...p8.rms_deg), 2) +
+              "° 变为 " +
+              num(Math.max(...p32.rms_deg), 2) +
+              "°。VBD 从 8 增至 20 次迭代，杆长残差由 " +
+              num(v8.span_mm, 4) +
+              " 变为 " +
+              num(v20.span_mm, 4) +
+              " mm。保留 8 次迭代、将线性刚度从 10⁵ 提至 5×10⁵ N/m，杆长残差为 " +
+              num(vstiff.span_mm, 4) +
+              " mm。"
+            : "";
+        const anchor = by("anchor").value === "mid" ? [2.5, 2] : [10, 4],
+          engine = by("engine").value;
+        const tuned = rows
+          .filter(
+            (r) =>
+              r.backend === engine &&
+              r.mass_kg === anchor[0] &&
+              r.x_hz === anchor[1] &&
+              r.dt_ms === 2.5,
+          )
+          .sort(
+            (a, b) =>
+              Number(b.variant === "base") - Number(a.variant === "base") ||
+              a.variant.localeCompare(b.variant) ||
+              a.repeat - b.repeat,
+          );
+        by("tuning").innerHTML = table(
+          ["改动", ...heads.slice(1)],
+          tuned.map((r) =>
+            line(
+              r,
+              variants[r.variant] +
+                (r.variant === "base" ? " · " + r.repeat : ""),
+            ),
+          ),
+        );
+        const median = (a) => {
+          const b = a.filter(Number.isFinite).sort((x, y) => x - y);
+          return b.length ? b[Math.floor(b.length / 2)] : null;
+        };
+        by("resources").innerHTML = table(
+          [
+            "中载基线",
+            "周期中位数 (ms)",
+            "周期 P95 (ms)",
+            "后端驻留显存 (MiB)",
+            "进程 RSS (MiB)",
+          ],
+          engines.map((e) => {
+            const rs = rows.filter(
+              (r) =>
+                r.mass_kg === 2.5 &&
+                r.x_hz === 2 &&
+                r.dt_ms === 2.5 &&
+                r.variant === "base" &&
+                r.backend === e,
+            );
+            return [
+              names[e],
+              num(median(rs.map((r) => r.metrics?.cycle_ms)), 2),
+              num(median(rs.map((r) => r.metrics?.cycle_p95_ms)), 2),
+              num(median(rs.map((r) => r.memory.gpu_mib)), 0),
+              num(median(rs.map((r) => r.memory.rss_mib)), 0),
+            ];
+          }),
+        );
+      }
+      by("matrices").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (b) {
+          mass = Number(b.dataset.m);
+          hz = Number(b.dataset.f);
+          refresh();
+        }
+      });
+      for (const el of document.querySelectorAll("select,input"))
+        el.addEventListener("input", refresh);
+      refresh();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,200 @@
+{
+  "runs": 193,
+  "incomplete": 0,
+  "groups": {
+    "physx-base": {
+      "passes": 16,
+      "tested": 27,
+      "completed": 27,
+      "individual_passes": {
+        "angle": 18,
+        "gap": 19,
+        "span": 20
+      },
+      "passes_by_dt": {
+        "1.0": 6,
+        "2.5": 6,
+        "5.0": 4
+      },
+      "passes_by_mass": {
+        "0.25": 9,
+        "2.5": 5,
+        "10.0": 2
+      },
+      "passes_by_x_hz": {
+        "1": 8,
+        "2": 5,
+        "4": 3
+      },
+      "max_worst_axis_rms_deg": 3.194237180365169,
+      "max_gap_mm": 0.8889979313466373,
+      "max_span_mm": 0.5254215198031431,
+      "cells_with_saturation": 5
+    },
+    "physx-iter32": {
+      "passes": 18,
+      "tested": 27,
+      "completed": 27,
+      "individual_passes": {
+        "angle": 18,
+        "gap": 27,
+        "span": 27
+      },
+      "passes_by_dt": {
+        "1.0": 6,
+        "2.5": 6,
+        "5.0": 6
+      },
+      "passes_by_mass": {
+        "0.25": 9,
+        "2.5": 6,
+        "10.0": 3
+      },
+      "passes_by_x_hz": {
+        "1": 9,
+        "2": 6,
+        "4": 3
+      },
+      "max_worst_axis_rms_deg": 2.927142252303856,
+      "max_gap_mm": 0.05914284718675736,
+      "max_span_mm": 0.03454213635847858,
+      "cells_with_saturation": 3
+    },
+    "mjwarp-base": {
+      "passes": 3,
+      "tested": 27,
+      "completed": 27,
+      "individual_passes": {
+        "angle": 12,
+        "gap": 3,
+        "span": 3
+      },
+      "passes_by_dt": {
+        "1.0": 1,
+        "2.5": 1,
+        "5.0": 1
+      },
+      "passes_by_mass": {
+        "0.25": 3,
+        "2.5": 0,
+        "10.0": 0
+      },
+      "passes_by_x_hz": {
+        "1": 3,
+        "2": 0,
+        "4": 0
+      },
+      "max_worst_axis_rms_deg": 3.0363394946563522,
+      "max_gap_mm": 1.5723352432250977,
+      "max_span_mm": 1.5722740531166346,
+      "cells_with_saturation": 0
+    },
+    "mjwarp-tau3": {
+      "passes": 9,
+      "tested": 27,
+      "completed": 27,
+      "individual_passes": {
+        "angle": 15,
+        "gap": 9,
+        "span": 9
+      },
+      "passes_by_dt": {
+        "1.0": 4,
+        "2.5": 4,
+        "5.0": 1
+      },
+      "passes_by_mass": {
+        "0.25": 7,
+        "2.5": 2,
+        "10.0": 0
+      },
+      "passes_by_x_hz": {
+        "1": 5,
+        "2": 2,
+        "4": 2
+      },
+      "max_worst_axis_rms_deg": 2.981527966944201,
+      "max_gap_mm": 1.5206645727157593,
+      "max_span_mm": 1.5206415295799525,
+      "cells_with_saturation": 2
+    },
+    "sparse-base": {
+      "passes": 4,
+      "tested": 27,
+      "completed": 27,
+      "individual_passes": {
+        "angle": 10,
+        "gap": 5,
+        "span": 4
+      },
+      "passes_by_dt": {
+        "1.0": 0,
+        "2.5": 0,
+        "5.0": 4
+      },
+      "passes_by_mass": {
+        "0.25": 3,
+        "2.5": 1,
+        "10.0": 0
+      },
+      "passes_by_x_hz": {
+        "1": 2,
+        "2": 1,
+        "4": 1
+      },
+      "max_worst_axis_rms_deg": 3.739728231033257,
+      "max_gap_mm": 0.29788805423569314,
+      "max_span_mm": 0.5920831267793303,
+      "cells_with_saturation": 18
+    },
+    "sparse-k500k": {
+      "passes": 18,
+      "tested": 27,
+      "completed": 27,
+      "individual_passes": {
+        "angle": 18,
+        "gap": 27,
+        "span": 24
+      },
+      "passes_by_dt": {
+        "1.0": 6,
+        "2.5": 6,
+        "5.0": 6
+      },
+      "passes_by_mass": {
+        "0.25": 9,
+        "2.5": 6,
+        "10.0": 3
+      },
+      "passes_by_x_hz": {
+        "1": 9,
+        "2": 6,
+        "4": 3
+      },
+      "max_worst_axis_rms_deg": 2.9260034370820303,
+      "max_gap_mm": 0.057568209419857776,
+      "max_span_mm": 0.1142214211719561,
+      "cells_with_saturation": 3
+    }
+  },
+  "medium_anchor_resources": {
+    "physx": {
+      "cycle_ms": 4.2757065,
+      "cycle_p95_ms": 4.7212645,
+      "gpu_mib": 364.0,
+      "rss_mib": 635.8203125
+    },
+    "mjwarp": {
+      "cycle_ms": 8.146099499999998,
+      "cycle_p95_ms": 8.232307,
+      "gpu_mib": 322.0,
+      "rss_mib": 625.66796875
+    },
+    "sparse": {
+      "cycle_ms": 6.418812,
+      "cycle_p95_ms": 6.6366964,
+      "gpu_mib": 322.0,
+      "rss_mib": 639.07421875
+    }
+  }
+}
