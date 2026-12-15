@@ -5,6 +5,7 @@
 import argparse
 import csv
 import hashlib
+import io
 import json
 from pathlib import Path
 
@@ -24,11 +25,27 @@ from reports.closed_loop_study.operating_range_design import (
 from reports.closed_loop_study.operating_range_view import render
 
 
-def verify(root, rows):
+def verify(root, rows, engines=ENGINES):
     """Recompute acceptance metrics and validate sample alignment and input provenance."""
     keys = set()
     for r in rows:
         engine = r["backend"]
+        if engine in ("kamino", "padmm", "lox"):
+            cfg, variant = r["settings"], r["variant"]
+            method = "scc" if engine == "kamino" else engine
+            assert cfg["dynamics_solver"] == method and not cfg.get("normalize_state", False)
+            if method == "lox":
+                expected_um = {"pos005-relax1": 0.05, "pos1": 1.0}.get(variant, 10.0)
+                np.testing.assert_allclose(cfg["position_tolerance"], expected_um * 1e-6, atol=0)
+                assert cfg["joint_proximal_relaxation"] == (1 if variant == "pos005-relax1" else 0)
+                assert cfg["max_iterations"] == 16
+            else:
+                assert cfg["recovery_ms"] == {"recovery1": 1, "recovery10": 10, "rho001": 1}.get(variant)
+                if method == "padmm":
+                    assert cfg["rho_0"] == (0.01 if variant == "rho001" else 1.0)
+                    assert cfg["max_iterations"] == 200
+                else:
+                    assert cfg["bilateral_solver"] == "LLTB"
         case = (r["mass_kg"], r["x_hz"], r["dt_ms"], r["variant"], r["repeat"])
         assert (engine, case) not in keys
         keys.add((engine, case))
@@ -45,6 +62,9 @@ def verify(root, rows):
             substeps = r["physics_steps_per_control"]
             assert n * substeps <= len(gap) < (n + 1) * substeps
             assert gap.shape == (len(gap), 4) and span.shape == (len(gap), 2)
+            if engine in ("padmm", "lox"):
+                assert d["solver_iterations"].shape == d["solver_converged"].shape == (len(gap),)
+                assert np.all(d["solver_iterations"] <= r["settings"]["max_iterations"])
             assert all(np.isfinite(samples).all() for samples in (q, tgt, torque, gap, span, elapsed))
             assert np.all(gap >= 0) and np.all(elapsed > 0)
             amp = np.array([0.1, -0.07]) * (2.5 if r["variant"] == "amplitude" else 1)
@@ -82,13 +102,13 @@ def verify(root, rows):
                 "span": s <= THRESHOLDS["span_mm"],
             }
             assert vals["criteria"] == criteria and vals["pass"] == all(criteria.values())
-    assert keys == {(e, j) for e in ENGINES for j in jobs(e)}
+    assert keys == {(e, j) for e in engines for j in jobs(e)}
 
 
-def aggregate(rows):
+def aggregate(rows, engines=ENGINES):
     """Summarize coverage of the two grids and the repeated medium-load anchor."""
     groups = {}
-    for e in ENGINES:
+    for e in engines:
         for variant in ("base", ALTERNATES[e]):
             sample = [r for r in rows if r["backend"] == e and r["repeat"] == 1 and r["variant"] == variant]
             assert len(sample) == 27
@@ -115,7 +135,7 @@ def aggregate(rows):
                 "cells_with_saturation": sum(r["metrics"]["sat_pct"] > 0 for r in complete),
             }
     resource = {}
-    for e in ENGINES:
+    for e in engines:
         rs = [
             r
             for r in rows
@@ -138,13 +158,8 @@ def aggregate(rows):
     }
 
 
-def build(root):
-    """Verify the raw samples and generate the offline report and tabular exports."""
-    data = json.loads((root / "results.json").read_text())
-    rows = data["rows"]
-    verify(root, rows)
-    overview = aggregate(rows)
-    (root / "overview.json").write_text(json.dumps(overview, indent=2, allow_nan=False) + "\n")
+def runs_csv(rows):
+    """Serialize trials in the shared operating-range CSV format."""
     columns = [
         "id",
         "backend",
@@ -168,7 +183,7 @@ def build(root):
         "rss_mib",
         "pass",
     ]
-    with (root / "runs.csv").open("w", newline="") as f:
+    with io.StringIO(newline="") as f:
         writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         writer.writeheader()
         for r in rows:
@@ -184,6 +199,17 @@ def build(root):
                     "failure": (r["failure"] or {}).get("kind", ""),
                 }
             )
+        return f.getvalue().encode()
+
+
+def build(root):
+    """Verify the raw samples and generate the offline report and tabular exports."""
+    data = json.loads((root / "results.json").read_text())
+    rows = data["rows"]
+    verify(root, rows)
+    overview = aggregate(rows)
+    (root / "overview.json").write_text(json.dumps(overview, indent=2, allow_nan=False) + "\n")
+    (root / "runs.csv").write_bytes(runs_csv(rows))
     (root / "三后端闭链参数范围.html").write_text(render(data, overview))
     return overview
 

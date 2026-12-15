@@ -1,15 +1,15 @@
 # 通用闭链机构的传动与控制
 
-[从本分支安装和运行三个后端](QUICKSTART.zh-CN.md)。
+[从本分支安装和运行六种求解方案](QUICKSTART.zh-CN.md)。
 
-这套参考实现把客户的机构描述和控制器分开。客户在本地提供一棵刚体关节树、闭环锚点、执行器与输出坐标名称。程序从这些数据求出传动关系，用同一控制器分别驱动原生 PhysX、Newton VBD 和 MuJoCo Warp，并用各自仿真得到的位姿和速度闭合反馈环。各后端独立运行。
+这套参考实现把客户的机构描述和控制器分开。客户在本地提供一棵刚体关节树、闭环锚点、执行器与输出坐标名称。程序从这些数据求出传动关系，用同一控制器分别驱动原生 PhysX、Newton VBD、MuJoCo Warp 和 Newton Kamino，并用各自仿真得到的位姿和速度闭合反馈环。各后端独立运行。
 
 ```mermaid
 flowchart LR
   model[客户关节树、杆长和锚点] --> map[闭合方程和局部传动矩阵]
   target[期望输出角和角速度] --> controller[输出反馈与电机控制]
   map --> controller
-  controller -->|限幅后电机力矩| plant[PhysX、VBD 或 MuJoCo Warp]
+  controller -->|限幅后电机力矩| plant[PhysX、VBD、MuJoCo Warp 或 Kamino]
   plant -->|本后端关节位置和速度| controller
   plant --> check[输出跟踪、实际铰点分离量]
 ```
@@ -20,7 +20,7 @@ flowchart LR
 | --- | --- |
 | `control.py` | 由输出角求电机目标、由电机编码器估计输出状态、速度与力矩映射、位置反馈和限幅 |
 | `rods.py` | 从客户定义的两个安装点和杆长生成带质量的双球铰刚杆 |
-| `plants.py` | 将同一个动力学模型分别交给 VBD 和 MuJoCo Warp，读回关节位置、速度和实际铰点分离量 |
+| `plants.py` | 将同一个动力学模型分别交给 VBD、Kamino 和 MuJoCo Warp，读回关节位置、速度和实际铰点分离量 |
 | `physx.py` | 将转动关节树和树外点约束交给原生 PhysX，向电机通道施力并回读关节和球铰锚点 |
 | `fixtures/` | 独立编写的数值夹具，覆盖平面四杆、两轴点约束、两根带质量球头杆 |
 | `test_control.py`、`verify.py`、`validation.json` | 数学测试、双后端验收入口、随包实测记录 |
@@ -30,7 +30,7 @@ flowchart LR
 ## 客户需要提供什么
 
 1. **关节树 `mechanism.xml`**。使用 MJCF，给关节和刚体命名。提供关节类型、轴、父子变换、零位、行程、质量、质心和质心惯量。以实际装配位为零位，固定基座。转动坐标和角速度在接口中使用 rad、rad/s，移动坐标使用 m、m/s。轴向正负与编码器一致。
-2. **闭合定义**。点约束使用两个不同刚体上的 site 和 MJCF `<connect site1="..." site2="..."/>`。球头杆在清单 `rods` 中填写两端 site、两球心距离 `length` [m]、质量 `mass` [kg] 和参考圆柱半径 `radius` [m]。两球心参考距离与名义杆长必须一致。杆在控制计算中用长度方程表示，两个动力学后端均保留圆柱惯量、两端球铰以及绕杆轴的自由转动。非圆柱实际惯量须扩展杆的惯量输入。
+2. **闭合定义**。点约束使用两个不同刚体上的 site 和 MJCF `<connect site1="..." site2="..."/>`。球头杆在清单 `rods` 中填写两端 site、两球心距离 `length` [m]、质量 `mass` [kg] 和参考圆柱半径 `radius` [m]。两球心参考距离与名义杆长必须一致。杆在控制计算中用长度方程表示，四个动力学后端均保留圆柱惯量、两端球铰以及绕杆轴的自由转动。非圆柱实际惯量须扩展杆的惯量输入。
 3. **控制清单 `module.json`**。模型路径相对清单解析。`outputs` 填写目标输出轴，例如客户定义的俯仰、横滚。`motors` 填写电机驱动的关节。两组列表各自定义 API 顺序。`kp`、`kd` 和 `effort_limit` 按电机排序，`output_kp` 和 `output_kd` 按输出排序。力矩为关节侧 N·m，直线执行器使用 N。齿轮比、电流到力矩的换算、零偏和时延在硬件适配层提供。
 4. **验收数据**。客户指定工作空间、轨迹、承载、允许误差和实际额定力矩。对两个轴分别正反向扫动，并检查交叉运动。已知载荷下同步记录电机编码器、输出编码器和驱动电流，可用于区分零位偏差、传动误差和受载变形。
 
@@ -83,9 +83,9 @@ newton-runtime/.venv/bin/python -m closed_loop_control.verify --vbd-device cuda:
 
 客户验收需以其装配零位、几何参数、额定负载及目标频带重新执行，并单独测量关节驱动力。合成轨迹的结果不能替代客户实机、足底冲击或平衡控制试验。
 
-## 原生 PhysX 与三后端 GPU 对照
+## 六种 GPU 求解方案
 
-同一清单支持 `--backend physx`、`--backend mjwarp` 和 `--backend vbd-sparse`。原生 PhysX 适配器接收具有有限行程的旋转关节，动力学模型的每个非世界刚体上需要一个关节。清单中的球头杆会生成相应的球铰和刚杆。目前尚未在 PhysX 适配器实现移动副、碰撞或浮动基座。GPU 桥接程序使用原生 SDK 5.9.2，构建方式及工况见[三后端 GPU 对照](../reports/closed_loop_study/README.md#三后端-gpu-台架案例)。块稀疏模式需要该说明所列的实验版 Newton。
+同一清单支持 `--backend kamino`（SCC）、`--backend padmm`、`--backend lox`、`--backend physx`、`--backend mjwarp` 和 `--backend vbd-sparse`。原生 PhysX 适配器接收具有有限行程的旋转关节，动力学模型的每个非世界刚体上需要一个关节。清单中的球头杆会生成相应的球铰和刚杆。目前尚未在 PhysX 适配器实现移动副、碰撞或浮动基座。GPU 桥接程序使用原生 SDK 5.9.2，构建方式及工况见[三后端 GPU 对照](../reports/closed_loop_study/README.md#三后端-gpu-台架案例)。块稀疏模式需要该说明所列的实验版 Newton。
 
 ```sh
 python -m closed_loop_control.demo closed_loop_control/fixtures/two_rods.json --backend physx --device cuda:0 --physx-driver "$PWD/physx-fixture-gpu" --amplitude 0.10 -0.07
@@ -93,7 +93,7 @@ python -m closed_loop_control.demo closed_loop_control/fixtures/two_rods.json --
 
 ## 软件来源与交付边界
 
-基础控制包包含本目录和仓库的 Apache-2.0 许可证。三后端案例包另带原生桥接源码、案例脚本、离线报告和实测数据。通用算法、三个数值夹具和示例尺寸为本次独立编写，客户提供的机构描述和测量数据可以留在客户环境。引擎由客户从官方来源安装。软件许可证、客户提供的数据授权以及具体产品机构可能涉及的专利应分别核查；此交付没有开展专利检索或自由实施分析。
+基础控制包包含本目录和仓库的 Apache-2.0 许可证。六方案案例包另带原生桥接源码、案例脚本、离线报告和实测数据。通用算法、三个数值夹具和示例尺寸为本次独立编写，客户提供的机构描述和测量数据可以留在客户环境。引擎由客户从官方来源安装。软件许可证、客户提供的数据授权以及具体产品机构可能涉及的专利应分别核查；此交付没有开展专利检索或自由实施分析。
 
 维护方可在本分支用 `git archive --format=zip --prefix=closed-loop-control/ -o closed-loop-control.zip HEAD LICENSE.md closed_loop_control` 从版本库生成同样范围的交付包。
 

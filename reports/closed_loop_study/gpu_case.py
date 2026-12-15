@@ -60,6 +60,8 @@ def record(manifest, amplitude, backend, driver, repeat, *, configure=None, outp
     q, gaps, torque, spans = [], [], [], []
     positions, rotations = [], []
     cycle_ms = []
+    status = []
+    quaternion_norms = []
     with context as plant:
         coordinates, velocity, gap = plant.observe()
         for i in range(count + 1):
@@ -75,7 +77,10 @@ def record(manifest, amplitude, backend, driver, repeat, *, configure=None, outp
                     live = plant.state.body_q.numpy()[plant.bodies[1:]]
                     pose = np.vstack(([0, 0, 0, 0, 0, 0, 1], live))
                 pos = pose[:, :3]
-                quat = pose[:, 3:] / np.linalg.norm(pose[:, 3:], axis=1, keepdims=True)
+                norms = np.linalg.norm(pose[:, 3:], axis=1, keepdims=True)
+                if backend in ("padmm", "lox"):
+                    quaternion_norms.append(norms[:, 0])
+                quat = pose[:, 3:] / norms
                 rot = np.stack([rotation(np.roll(v, 1)) for v in quat])
             sites = pos[m.site_bodyid] + np.einsum("sij,sj->si", rot[m.site_bodyid], m.site_pos)
             a, b = np.asarray(system.measure_pairs).T
@@ -96,8 +101,12 @@ def record(manifest, amplitude, backend, driver, repeat, *, configure=None, outp
                 coordinates, velocity, gap = plant.observe()
                 cycle_ms.append((time.perf_counter_ns() - start) / 1e6)
                 torque.append(effort.copy())
+                if backend in ("padmm", "lox"):
+                    status.append(plant.terminal_status())
         if configure is not None:
             config = applied
+        elif backend in ("kamino", "padmm", "lox"):
+            config = plant.settings
         elif backend == "physx":
             config = plant.driver.config
         elif backend == "mjwarp":
@@ -125,6 +134,10 @@ def record(manifest, amplitude, backend, driver, repeat, *, configure=None, outp
             "site_names": [m.site(i).name for i in range(m.nsite)],
         }
     )
+    if quaternion_norms:
+        extra["orientation_norm"] = np.asarray(quaternion_norms)
+    if status:
+        extra["solver_iterations"], extra["solver_converged"] = np.asarray(status).T
     np.savez_compressed(
         (output_dir or manifest.parent) / (key + ".npz"),
         t=t,

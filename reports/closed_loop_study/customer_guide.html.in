@@ -1,124 +1,2088 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>通用闭链机构的仿真与控制｜三后端台架实测</title>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>通用闭链机构仿真与控制｜六种 GPU 方案实测报告</title>
 <style>
-:root{color-scheme:light;--ink:#182f32;--muted:#456061;--rule:#cbd5ce;--teal:#096563;--paper:#f8f8f3;--soft:#eaf1e9;--rust:#96471f}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:14px}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.68 system-ui,"Noto Sans CJK SC","Microsoft YaHei",sans-serif}.wrap{max-width:1152px;margin:auto;padding:0 clamp(16px,4vw,50px)}header{background:#e7eee7;border-bottom:1px solid var(--rule)}.hero{display:grid;grid-template-columns:1.24fr 1fr;align-items:center;gap:18px;padding-top:36px;padding-bottom:34px}.hero h1{font:700 clamp(30px,4.2vw,51px)/1.22 Georgia,"Noto Serif CJK SC","Songti SC",serif;letter-spacing:-.035em;margin:0 0 15px}.hero p{max-width:37em;margin:.4em 0}.hero .names{font-weight:650;color:var(--teal)}.diagram{margin:0}.diagram svg{width:100%;max-height:208px;display:block;font:14px system-ui;fill:#233d40}.diagram figcaption{text-align:center;color:var(--muted);font-size:.8em}.jump{display:flex;flex-wrap:wrap;gap:8px 24px;padding:12px 0;border-bottom:1px solid var(--rule);font-size:.94rem}.jump a,a{color:var(--teal);text-underline-offset:3px}.jump a{font-weight:600;text-decoration:none}.jump a:hover,a:focus-visible{text-decoration:underline}section{padding:33px 0 25px;border-bottom:1px solid var(--rule)}section:last-child{border-bottom:0;padding-bottom:58px}h2,h3{line-height:1.35;letter-spacing:-.02em}h2{font-size:clamp(23px,3vw,31px);margin:0 0 10px}h3{font-size:18px;margin:19px 0 7px}p{margin:8px 0 12px}.lead{font-size:1.09rem;max-width:800px}.note,figcaption{font-size:.91rem;color:var(--muted)}.result{margin:16px 0;padding:10px 16px;border-left:4px solid var(--teal);background:var(--soft)}figure{margin:18px 0 10px}video{display:block;width:100%;height:auto;background:#eef1ed;border:1px solid var(--rule);border-radius:5px}figcaption{margin-top:7px}.scroll{max-width:100%;overflow:auto;margin:13px 0 9px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid var(--rule);padding:9px 12px;white-space:nowrap}thead th{font-size:.88rem;color:#2b4847;background:#e5ece4}th:first-child,td:first-child{text-align:left}tbody td:first-child{font-weight:600}tbody tr:nth-child(2n){background:#f1f4ed}.matrix{display:grid;grid-template-columns:160px 1.15fr 1fr;gap:0}.matrix>*{padding:13px 15px 13px 0;border-bottom:1px solid var(--rule)}.matrix .col{font-size:.9em;color:var(--muted);padding-top:2px}.matrix b{color:var(--teal)}.matrix p{margin:0}.controls{display:flex;flex-wrap:wrap;align-items:end;gap:10px 15px;margin:12px 0}.controls label{display:grid;gap:3px;font-size:.88rem;color:var(--muted)}input,select,button{font:inherit;color:var(--ink);background:white;border:1px solid #91a7a1;border-radius:4px;padding:5px 9px}input{width:6.5em}button{cursor:pointer;color:var(--teal)}button:hover,button:focus-visible{background:var(--soft)}.controls[hidden]{display:none}.hint{color:var(--rust);font-size:.95em}.state{font-weight:600;color:var(--teal)}.bad{font-weight:600;color:var(--rust)}details{border-top:1px solid var(--rule);margin-top:17px}summary{cursor:pointer;font-weight:650;padding:11px 0}details p:first-of-type{margin-top:0}.steps{padding-left:1.5em}.steps li{margin:.7em 0}.math{font:1.04rem/1.6 ui-monospace,monospace;color:#125759}.snippet{white-space:pre-wrap;overflow-wrap:anywhere;background:#18373a;color:#f2f6ef;padding:15px 18px;border-radius:4px;font:13.5px/1.65 ui-monospace,monospace}.files{display:flex;flex-wrap:wrap;gap:10px 16px;margin:12px 0}.files a{display:inline-block;padding:7px 12px;border:1px solid #8ca6a0;border-radius:4px;text-decoration:none;font-weight:600}.files a:hover{text-decoration:underline}.links{font-size:.89rem}.reported{color:var(--teal);font-weight:650}.plain{margin:5px 0;padding-left:1.3em}.plain li{margin:5px 0}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px}.twocol h3{margin-top:6px}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media(max-width:720px){.hero{grid-template-columns:1fr;padding-top:23px;padding-bottom:18px;gap:5px}.diagram svg{height:142px}.hero p{font-size:.95em}.jump{gap:6px 15px}.matrix{display:block}.matrix .col{display:none}.matrix>b,.matrix>p{display:block;border:0;padding:0}.matrix>b{margin-top:13px}.matrix>p:last-of-type{padding:0}.twocol{grid-template-columns:1fr}.scroll{font-size:.9em}td,th{padding:8px}.controls{gap:7px}section{padding:23px 0 15px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{.jump,.controls,.files{display:none}.hero{padding:6px 0}.scroll{overflow:visible}body{background:white;font-size:12px}section{padding:12px 0}figure{break-inside:avoid}}
-p code{overflow-wrap:anywhere}figure button{margin:6px 0 2px}.matrix>p{overflow-wrap:anywhere}
-</style></head><body>
-<header><div class="wrap hero"><div><h1>通用闭链机构的<br>仿真与控制</h1><p class="names">PhysX GPU · MuJoCo Warp · Newton 块稀疏 VBD</p><p>用固定基座双推杆和四杆台架，比较三种后端如何传力、跟踪目标，以及在载荷和运动频率变化后还能满足哪些精度要求。</p></div><figure class="diagram">@@SCHEME@@<figcaption>双推杆零位投影 · 每个圆点标出转轴或球铰中心</figcaption></figure></div></header>
-<main class="wrap"><nav class="jump" aria-label="报告目录"><a href="#test">重载实测</a><a href="#transmission">传动与闭合</a><a href="#range">工况与容差</a><a href="#choose">三种方案</a><a href="#control">约束与控制用法</a><a href="#data">数据下载</a></nav>
-<section id="test"><h2>2.5 kg 台面，三种后端能否达到相近的跟踪和闭合精度？</h2>
-<p class="lead">@@MATCHEDOUTCOME@@ @@SPREAD@@</p>
-<p>在 1 s 内，X 轴从 0° 到 +5.73° 再返回，Y 轴向 −4.01° 往返两次。三个后端共享台面、杆长、质量、惯量、轨迹、控制增益和每台电机的 1.2 N·m 限幅。物理步长与控制周期均为 1 ms。每个后端先测 9 组求解参数，再围绕 1 µm 增加 3 组。</p>
-<h3>把球铰和杆长的峰值都对齐到约 1 µm</h3>
-<p>两轴门槛分别为 X RMS ≤ 0.50°、Y RMS ≤ 0.25°。在此基础上，要求两项几何峰值都在 0.5–2 µm 内，选与 1 µm 最接近的配置，再重新初始化复测三次。这组比较回答同等精度下的跟踪表现和单环境计算开销。</p>
-<div class="scroll"><table id="heavy"><caption class="visually-hidden">约 1 µm 匹配配置的三次复测</caption><thead><tr><th>后端</th><th>匹配配置</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰分离峰值 (µm)</th><th>杆长残差峰值 (µm)</th><th>周期 P50 / P95 (ms)</th><th>验收</th></tr></thead><tbody>@@HEAVY@@</tbody></table></div>
-<p class="note">跟踪 RMS 汇总三次运行的 3,000 个物理步，两个几何峰值分别取四个球铰、两根杆跨全部步的最大绝对值。通过要求三次运行各自满足全部条件。计时从每个周期发出控制指令前到新状态同步读回，含控制器、求解和 PhysX 桥接通信。去掉前 100 个周期，分别计算每次的 P50、P95，再将三个 P50、三个 P95 各取中位数。此列衡量单环境墙钟开销。</p>
+:root {
+  color-scheme: light;
+  --ink: #13282b;
+  --ink-2: #354e51;
+  --muted: #5a7072;
+  --bg: #f5f7f6;
+  --surface: #ffffff;
+  --surface-alt: #f0f4f2;
+  --rule: #dce3de;
+  --rule-strong: #c2cfc7;
+  --accent: #0a6c68;
+  --accent-dark: #075350;
+  --accent-soft: #e6f4f1;
+  --ok-ink: #0c695a;
+  --ok-bg: #e4f5f0;
+  --warn-ink: #9c4a12;
+  --warn-bg: #fdf0e2;
+  --err-ink: #a62626;
+  --err-bg: #fdecec;
+  --muted-bg: #eef2f0;
+  --radius: 12px;
+  --radius-sm: 7px;
+  --shadow-sm: 0 1px 2px rgba(19, 40, 43, .04), 0 1px 3px rgba(19, 40, 43, .03);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.68 system-ui, -apple-system, "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 3.5vw, 40px);
+}
 
-<p class="note">TGS 两个数分别为位置与速度迭代次数。MuJoCo 的 τ 是点约束时间常数，d₀、d(w) 是阻抗曲线两端的取值，阻尼比固定为 1。VBD 的 k 是结构关节线性刚度，角刚度固定为 10⁵ N·m/rad。若机构有实测柔度，应按测量值建模；此处评估的是理想刚性台架的闭合精度。</p>
-<figure>@@FILM@@<figcaption><strong>约 1 µm 匹配配置的第一次独立复测 · 0.2 倍速。</strong> 橙色 A 杆和绿色 B 杆共同倾转台面。每列标出当前实际角度和最大球铰分离，底部三条曲线共用同一微米刻度。表格还计入其余两次复测。</figcaption><button type="button" data-playback="2.48" hidden>定位到仿真 0.496 s · 查看台面姿态</button></figure>
-<h3>只设精度上限，首轮哪组达标且周期最短？</h3>
-<p>@@OUTCOME@@ 这里保留所有优于 0.5 µm 的结果。首轮 9 组中，凡 X ≤ 0.50°、Y ≤ 0.25°、球铰和杆长各 ≤ 2 µm 都可入选。按单次筛选的周期中位数选取最快者，再用三次独立复测给出下表。接近的耗时可能随机器负载交换顺序。</p>
-<div class="scroll"><table id="fastest"><thead><tr><th>后端</th><th>首轮入选配置</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰 (µm)</th><th>杆长 (µm)</th><th>周期 P50 / P95 (ms)</th><th>验收</th></tr></thead><tbody>@@FASTEST@@</tbody></table></div>
-<p>两张表分别用于估算同精度下的成本，以及判断给定容差后还能得到多大的精度余量。原表中 VBD 的 X RMS 只有 0.137°，同一配置的杆长残差却达到 76.76 µm。提高线性刚度后，VBD 的几何闭合和角度响应都发生变化。跟踪更接近指令，单凭这一项仍无法判断刚体机构的动力学更准确。亚微米数值是仿真内的几何残差，真实机构的柔度和标定误差需要实测。</p>
-<details><summary>保持上述最快达标配置，把两轴频率同时提高 25%</summary><p>X 改为 1.25 Hz，Y 改为 2.50 Hz。保持台面、幅值、周期、增益与限幅，各后端独立运行 1 s。这条轨迹在选参时未使用，每个配置测试一次。</p>
-<div class="scroll"><table id="holdout"><thead><tr><th>后端</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰 (µm)</th><th>杆长 (µm)</th><th>超出原门槛的项目</th></tr></thead><tbody>@@HOLDOUT@@</tbody></table></div></details>
-<details><summary>查看 36 组候选、未完成的配置和调参前的原表</summary><p>每个后端的前 9 行是首轮，最后 3 行用于精调。两轮每组各运行一次。1 µm 匹配从全部 12 组完整且符合精度带的候选中，选球铰、杆长两项相对 1 µm 的最大倍数偏差最小者，分数相同时选周期中位数较短者。角度 RMS 按轴计算实际与目标的同刻差值，球铰分离量取配对球心的三维距离，杆长残差取宿主安装点距离与名义杆长之差。所有配置均按相同物理步采样，初始帧不计入统计。数值异常时记录中断。若某后端全部候选均未达标，则选取四项指标中最大超限倍数最小的完整运行，并在复测表中标明验收结果。</p>
-<div class="scroll"><table id="candidates"><thead><tr><th>后端</th><th>参数</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰 (µm)</th><th>杆长 (µm)</th><th>周期 P50 (ms)</th><th>筛选</th></tr></thead><tbody>@@CANDIDATES@@</tbody></table></div>
-<h3>调参前的起始配置</h3><p>原表使用 TGS 8 + 1、MuJoCo Warp 的 τ = 3 ms 与默认阻抗、VBD 的 k = 10⁵ N/m 与 8 次迭代。保留这些数值便于对照各后端自身的变化。</p>
-<div class="scroll"><table id="initial"><thead><tr><th>后端</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰 (µm)</th><th>杆长 (µm)</th></tr></thead><tbody>@@INITIAL@@</tbody></table></div></details></section>
-<section id="transmission"><h2>机构闭合之后，电机角仍要算对</h2><p class="lead">只要求 X 轴转到 +15°、Y 轴保持 0°，两台电机都要动。按完整几何求解，A、B 的目标分别为 −9.58° 和 +18.91°。若各电机只跟一个输出轴，指令会变成 0° 和 +19.20°，台面便沿 Y 轴偏转。</p>
-<figure>@@MAPFILM@@<figcaption><strong>同机构、同反馈，改变传动换算 · 0.5 倍速。</strong> 左右两边都保留两根杆和四个球铰。蓝色轮廓表示目标台面。看第一段保持时右侧台面偏离轮廓，再读底部橙线的 Y 轴误差；画面右上角显示仿真时间。</figcaption><button type="button" data-playback="1.28" hidden>定位到仿真 0.64 s · 查看首段保持</button></figure>
-<div class="scroll"><table id="mapping"><thead><tr><th>电机角换算</th><th>首段实际 X (°)</th><th>首段实际 Y (°)</th><th>全程 Y 跟踪 RMS (°)</th><th>球铰分离峰值 (µm)</th></tr></thead><tbody>@@MAPPING@@</tbody></table></div>
-<p class="note">这组 7 s 实验使用同一原生 PhysX 5.9.2 CPU / PGS 4+1，隔离控制换算的影响。首段读数取仿真 (0.57, 0.70] s 内各采样点的均值。中间一行保留零位的两个轴交叉项，动画左右分别对应第一行和最后一行。</p>
-<details><summary>去掉闭环球铰，或者只保留一个点闭合，会看到什么？</summary><p>在另一组 1 s 双推杆对照中，保留远端球铰时，PhysX 的台面 X/Y 实际行程为 5.74° / 4.08°，最大球心分离为 0.0027 mm。去掉两处远端连接，仍只给电机施力，台面行程为 0° / 0°，原应重合的两个点最远相距 371.4 mm。这个距离描述已断开的传力路径。</p>
-<figure>@@FOURFILM@@<figcaption><strong>平面四杆 · 0.2 倍速。</strong> 橙色曲柄经中间连杆带动绿色摇杆，末端的 <code>tip</code> 和 <code>pin</code> 两点重合便闭合四杆。下方曲线给出这两个点的实际分离。本片左侧使用 Newton 的局部 VBD，右侧为 MuJoCo Warp；上方重载表使用块稀疏 VBD。</figcaption></figure></details></section>
-<section id="range"><h2>载荷与频率变化后，哪些工况仍达标？</h2><p>台面质量 0.25 / 2.5 / 10 kg、X 轴频率 1 / 2 / 4 Hz、物理步长 1 / 2.5 / 5 ms，组合成 27 个工况，Y 轴频率始终为 X 的两倍。每个工况运行 1 s；控制器每 5 ms 更新，两台电机各限幅 1.2 N·m。</p>
-<p class="result"><strong>本节两套预设和默认容差下</strong>，PhysX TGS 32 和高线性刚度 VBD 通过了相同的 18 个工况，MuJoCo Warp 请求时间常数 3 ms 时通过 9 个。PhysX TGS 32 在全部 27 点都达到几何闭合要求，剩余 9 点超出角度容差。</p>
-<h3>按验收容差统计通过点数</h3><p>默认逐轴角度 RMS ≤ 1°、球铰分离峰值 ≤ 0.10 mm、杆长残差峰值 ≤ 0.10 mm。每一行的分母均为 27，三项同时满足计一次通过。</p>
-<form id="limits" class="controls" hidden><label>每轴 RMS 上限 (°)<input id="angle" type="number" value="1" min="0" step="any" required></label><label>球铰上限 (mm)<input id="gap" type="number" value="0.10" min="0" step="any" required></label><label>杆长上限 (mm)<input id="span" type="number" value="0.10" min="0" step="any" required></label><button type="reset">恢复默认容差</button></form><span id="feedback" class="hint" aria-live="polite"></span>
-<div class="scroll"><table id="coverage"><thead><tr><th>后端</th><th>基线通过</th><th>第二套预设通过</th><th>第二套角度达标</th><th>球铰达标</th><th>杆长达标</th></tr></thead><tbody>@@COVER@@</tbody></table></div>
-<p class="note">PhysX 每个物理步的位置迭代由 8 次增至 32 次，速度迭代保持 1 次。MuJoCo Warp 点约束时间常数由 10 ms 改为请求 3 ms，三个步长下的有效值依次为 3、5、10 ms。VBD 线性刚度由 10⁵ 提至 5×10⁵ N/m，保持 8 次迭代和 10⁵ N·m/rad 角刚度。这组扫描沿用早期的两套配置。首节重载调参采用 1 ms 控制周期，并额外扫描 MuJoCo 阻抗与更高的 VBD 刚度。</p>
-<h3>查看单个工况的第二套预设结果</h3><div id="point" class="controls" hidden><label>台面质量 (kg)<select id="mass"><option>0.25</option><option selected>2.5</option><option>10</option></select></label><label>X 轴频率 (Hz)<select id="hz"><option>1</option><option selected>2</option><option>4</option></select></label><label>物理步长 (ms)<select id="dt"><option>1</option><option selected>2.5</option><option>5</option></select></label></div>
-<p class="note" id="point-label">2.5 kg · X 2 Hz / Y 4 Hz · 物理步长 2.5 ms</p><div class="scroll"><table id="single"><thead><tr><th>后端</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰峰值 (mm)</th><th>杆长峰值 (mm)</th><th>判定 / 超限项</th></tr></thead><tbody>@@ANCHOR@@</tbody></table></div>
-<noscript><p>当前显示默认容差和中载工况。文末 CSV 可查询全部工况。</p></noscript>
-<details><summary>计算代价、重复次数与统计口径</summary><p>同一块 RTX PRO 4500 Blackwell 上，取 2.5 kg、X 2 Hz、物理步长 2.5 ms 的三套<strong>基线</strong>。每次丢弃前 20 个控制周期，统计随后 180 个周期，再取三次重复的中位数。</p>
-<div class="scroll"><table><thead><tr><th>后端</th><th>周期中位数 (ms)</th><th>周期 P95 (ms)</th><th>结束时驻留显存 (MiB)</th></tr></thead><tbody>@@COST@@</tbody></table></div><p class="note">周期墙钟时间包含 Python 控制、全部物理子步及同步回读；PhysX 路径还含进程通信。驻留显存含上下文与缓存。这是单环境整条控制路径的计量。批量训练吞吐、峰值显存和真机控制时延需要按部署环境测量。</p><p class="note">工况扫描共 193 个独立回合，其中两套配置 × 三后端 × 27 点为 162 个回合，其余用于重复和参数扰动。通过点数统计每个配置、每个工况的第一次运行。角度按相同的 200 个控制时刻统计，几何峰值按各物理子步采样；更小的步长会增加峰值采样密度。</p></details></section>
-<section id="choose"><h2>三种方案各自解决什么问题</h2><p class="lead">先看团队已有的模型和需要改动的层级，再用目标轨迹确定可接受的配置。三种后端都能在 GPU 上推进本台架，三者都保留了球头杆体的质量和惯量。</p>
-<div class="matrix"><span class="col">后端</span><span class="col">本实验如何闭合</span><span class="col">优先考虑的场景</span>
-<b>PhysX GPU</b><p>杆的一端以球铰接入关节树，另一端用原生球铰闭环。TGS 在每个物理步内处理约束。</p><p>团队使用 PhysX SDK 或 Isaac / USD 工作流，关注刚体、传力路径和场景集成。优先复测负载变化下的闭合峰值与周期耗时。</p>
-<b>MuJoCo Warp</b><p>从 MJCF 保留带质量的杆和树内球铰，以 <code>connect</code> 点等式闭合另一端。时间常数和阻尼比影响纠正偏差的快慢。</p><p>团队已有 MuJoCo 模型、控制器或策略，希望复用资产并在 GPU 上并行运行。先核对模型特性和参考轨迹，再以目标批量测吞吐。</p>
-<b>Newton 块稀疏 VBD</b><p>将树关节与闭环球铰纳入机构求解，使用块稀疏关节模式。实验可分别改变线性刚度、角刚度和迭代次数。</p><p>团队需要检查或修改约束如何耦合，或研究刚度对受载误差的影响。实际采用时要维护对应的 Newton 版本，并复测输出角和力矩饱和。</p></div>
-<p class="note links">实现与参数说明可参阅 <a href="https://docs.nvidia.com/isaaclab/isaac-lab/ecosystem">Isaac Lab 的后端说明</a>、<a href="https://mujoco.readthedocs.io/en/stable/mjwarp/index.html">MuJoCo Warp 支持范围</a>、<a href="https://mujoco.readthedocs.io/en/stable/modeling.html#solver-parameters">MuJoCo 约束参数</a>及<a href="https://github.com/skulkar22/newton/tree/d734988948883c6db96fb0c00f5b2e0d47e736c5">本试验的块稀疏运行时</a>。</p></section>
-<section id="control"><h2>从杆的两个安装点到电机力矩</h2><ol class="steps"><li><strong>定义装配。</strong> 在关节树的两个不同刚体上各放一个安装点，填入各自局部坐标、名义球心距 <i>L</i>、杆质量与半径；为刚体和关节定义惯量、轴向、零位和行程。参考姿态下两安装点间距须等于 <i>L</i>。参考实现会生成带惯量的刚性圆柱杆与两端球铰。</li>
-<li><strong>建立闭合方程。</strong> 由正运动学得到世界坐标 <i>p</i><sub>A</sub>、<i>p</i><sub>B</sub>。一根双球头杆给出一个标量条件 <span class="math">‖p<sub>A</sub>(q) − p<sub>B</sub>(q)‖ − L = 0</span>。对于已建好的四杆，在末端连接处使用三维条件 <span class="math">p<sub>tip</sub>(q) − p<sub>pin</sub>(q) = 0</span>。双推杆的控制器叠加两根杆的长度方程，动力学后端在各球铰处约束球心重合。</li>
-<li><strong>由输出求电机目标。</strong> 给定台面目标 <i>x</i>，以上一周期的实测或估计状态为初值，在同一装配支路上解出电机和被动关节位置。由闭合方程的雅可比得到局部传动矩阵 <span class="math">T = ∂q<sub>电机</sub>/∂x</span>。电机目标速度为 <span class="math">T ẋ</span>。超行程、传动矩阵降秩或无可行装配时，接口抛出 <code>TransmissionError</code>，由调用方进入既定的保持或停止流程。</li>
-<li><strong>用反馈施力。</strong> 电机位置和速度误差产生第一项 PD 力矩；输出角和速度误差产生校正力矩。在实测位形解 <span class="math">Tᵀ τ<sub>电机</sub> = τ<sub>输出</sub></span>，把校正量转到电机侧。两项相加、逐电机限幅，只给电机通道施力。下一周期从后端重新读回输出角、速度和各球铰的安装点距离。</li></ol>
-<details open><summary>一个可运行的双推杆示例</summary><p>从下方下载实验包，在解压目录工作。<code>closed_loop_control/fixtures/two_rods.xml</code> 定义刚体、关节和安装点；同目录的 <code>two_rods.json</code> 定义输出、电机、增益和杆件。以下是可直接保存的完整清单，与示例 XML 放在同一目录。</p>
-<pre class="snippet"><code id="fixture-json">@@FIXTURE@@</code></pre>
-<p>长度和半径用 m，质量用 kg，角度用 rad，关节力矩用 N·m。先按包内说明安装运行时；PhysX 还需用 SDK 5.9.2 编译原生桥接，块稀疏 VBD 需加载指定分支。随后用同一输入运行以下任一命令。这里 <code>python</code> 指已配置的解释器，幅值为 X/Y 两轴目标。</p>
-<pre class="snippet"><code>model=closed_loop_control/fixtures/two_rods.json
-python -m closed_loop_control.demo "$model" --backend mjwarp --device cuda:0 --amplitude 0.10 -0.07
-python -m closed_loop_control.demo "$model" --backend vbd-sparse --device cuda:0 --amplitude 0.10 -0.07
-python -m closed_loop_control.demo "$model" --backend physx --device cuda:0 --physx-driver "$PWD/physx-fixture-gpu" --amplitude 0.10 -0.07</code></pre>
-<p>命令默认跑 1 s，输出 <code>output_rms</code>（本例为 rad）、<code>closure_peak_m</code>（m）以及每台电机的峰值力矩。示例使用 0.25 kg 台面；重载表使用 2.5 kg。输入控制器时 <code>q</code>、<code>qd</code> 按模型关节顺序，目标按 <code>outputs</code> 顺序。</p>
-<pre class="snippet"><code>q, qd, gap = plant.observe()
+/* Header / Hero */
+header {
+  background: linear-gradient(135deg, #e5efeb 0%, #f1f6f3 58%, #e8f1ed 100%);
+  border-bottom: 1px solid var(--rule);
+}
+.hero {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: center;
+  gap: 32px;
+  padding-block: 36px 32px;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--accent);
+  background: rgba(255,255,255,.88);
+  border: 1px solid #c3d6cf;
+  border-radius: 999px;
+  padding: 3px 12px;
+  margin-bottom: 12px;
+}
+.hero h1 {
+  font: 700 clamp(28px, 3.6vw, 42px)/1.18 Georgia, "Noto Serif CJK SC", "Songti SC", serif;
+  letter-spacing: -.025em;
+  margin: 0 0 12px;
+  color: var(--ink);
+}
+.hero-sub {
+  color: var(--ink-2);
+  font-size: 1rem;
+  line-height: 1.65;
+  margin: 0 0 18px;
+  max-width: 38em;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pill {
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--accent-dark);
+  background: rgba(255,255,255,.86);
+  border: 1px solid #bdd1ca;
+  border-radius: 7px;
+  padding: 4px 11px;
+}
+.diagram {
+  margin: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 14px 16px 10px;
+  box-shadow: var(--shadow-sm);
+}
+.diagram svg {
+  width: 100%;
+  max-height: 204px;
+  display: block;
+  font: 13.5px system-ui, sans-serif;
+  fill: #233d40;
+}
+.diagram figcaption {
+  text-align: center;
+  color: var(--muted);
+  font-size: .79rem;
+  margin-top: 6px;
+}
+
+/* Sticky Nav */
+.nav-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(245, 247, 246, .92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--rule);
+}
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  font-size: .88rem;
+}
+.jump a {
+  color: var(--ink-2);
+  font-weight: 600;
+  text-decoration: none;
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+}
+.jump a:hover, .jump a:focus-visible, .jump a.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+a { color: var(--accent); text-underline-offset: 3px; }
+
+/* Sections */
+section {
+  padding: 40px 0 32px;
+  border-bottom: 1px solid var(--rule);
+}
+section:last-child {
+  border-bottom: 0;
+  padding-bottom: 64px;
+}
+.sec-head {
+  margin-bottom: 16px;
+}
+.sec-tag {
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  color: var(--accent);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+h2 {
+  font-size: clamp(21px, 2.5vw, 27px);
+  line-height: 1.28;
+  letter-spacing: -.02em;
+  margin: 0 0 8px;
+  color: var(--ink);
+}
+h3 {
+  font-size: 1.04rem;
+  line-height: 1.35;
+  margin: 26px 0 10px;
+  color: var(--ink);
+}
+p { margin: 8px 0 12px; color: var(--ink-2); }
+.lead {
+  font-size: .99rem;
+  color: var(--ink-2);
+  max-width: 100%;
+  margin: 0 0 14px;
+}
+.note {
+  font-size: .84rem;
+  color: var(--muted);
+  line-height: 1.6;
+  margin: 8px 0 0;
+}
+
+/* Condition metadata strip */
+.meta-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.meta-chip {
+  font-size: .81rem;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 3px 10px;
+}
+.meta-chip strong { color: var(--ink); font-weight: 650; }
+
+/* Callout */
+.callout {
+  margin: 16px 0 20px;
+  padding: 14px 18px;
+  border-left: 3.5px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--ink);
+  font-size: .92rem;
+}
+.callout-title {
+  font-weight: 700;
+  color: var(--accent-dark);
+  margin: 0 0 6px;
+  font-size: .92rem;
+}
+.callout ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.callout li {
+  margin: 4px 0;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.callout li strong { color: var(--ink); }
+
+/* KPI Grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin: 16px 0 22px;
+}
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 15px 17px 16px;
+  box-shadow: var(--shadow-sm);
+}
+.kpi-label {
+  font-size: .79rem;
+  font-weight: 650;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.kpi-val {
+  font-size: 1.52rem;
+  font-weight: 750;
+  letter-spacing: -.025em;
+  color: var(--accent-dark);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+.kpi-desc {
+  font-size: .84rem;
+  color: var(--ink-2);
+  line-height: 1.52;
+  margin: 0;
+}
+
+/* Tables */
+.card-table {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  overflow-x: auto;
+  margin: 12px 0 8px;
+  box-shadow: var(--shadow-sm);
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: .87rem;
+  font-variant-numeric: tabular-nums;
+}
+th, td {
+  text-align: right;
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 12px;
+  white-space: nowrap;
+}
+thead th {
+  font-size: .8rem;
+  font-weight: 700;
+  color: var(--ink-2);
+  background: var(--surface-alt);
+  white-space: normal;
+  line-height: 1.35;
+  vertical-align: bottom;
+}
+th:first-child, td:first-child { text-align: left; }
+tbody td:first-child { font-weight: 650; color: var(--ink); }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #f8fbfa; }
+tbody tr.row-hi { background: #f3faf8; }
+td.best {
+  font-weight: 700;
+  color: var(--accent-dark);
+}
+td.wrap-col, th.wrap-col {
+  white-space: normal;
+  text-align: left;
+  min-width: 160px;
+}
+
+/* Badges */
+.badge {
+  display: inline-block;
+  font-size: .76rem;
+  font-weight: 650;
+  padding: 2px 8px;
+  border-radius: 999px;
+  line-height: 1.4;
+}
+.badge-ok { color: var(--ok-ink); background: var(--ok-bg); }
+.badge-hi { color: var(--accent-dark); background: var(--accent-soft); border: 1px solid #b4d8d1; }
+.badge-warn { color: var(--warn-ink); background: var(--warn-bg); }
+.badge-err { color: var(--err-ink); background: var(--err-bg); }
+.badge-muted { color: var(--muted); background: var(--muted-bg); }
+.muted-dash { color: var(--muted); }
+
+/* Media / Video */
+.media-card {
+  margin: 18px 0 14px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.media-card video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #edf1ee;
+  border-radius: var(--radius-sm);
+}
+.media-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 10px;
+  padding: 0 4px;
+}
+.media-foot figcaption {
+  flex: 1 1 380px;
+  font-size: .86rem;
+  color: var(--muted);
+  margin: 0;
+}
+.media-foot figcaption strong { color: var(--ink); }
+
+#refinement td:nth-child(2), #heavy td:nth-child(2), #fastest td:nth-child(2), #holdout td:nth-child(2), #candidates td:nth-child(2) {
+  white-space: normal; min-width: 145px; max-width: 224px; text-align: left;
+}
+#heavy th:nth-child(2), #fastest th:nth-child(2), #holdout th:nth-child(2), #candidates th:nth-child(2) {text-align:left}
+#heavy tr:last-child td:last-child, #heavy tr:last-child td:nth-child(5) { color: var(--warn-ink); background: var(--warn-bg); font-weight: 700; }
+#frame-readout { display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; font-size:.9rem; padding:11px 13px; margin-top:12px; border-radius:7px; background:var(--surface-alt); font-variant-numeric:tabular-nums }
+#frame-readout[hidden] { display:none }
+#frame-readout output { font-weight:650 }
+#frame-readout input { flex:1 1 180px; accent-color:var(--accent); width:100%; min-width:90px; padding:0; cursor:pointer }
+#frame-readout label { font-weight:700 }
+#frame-readout #frame-metrics { flex:1 1 100%; }
+#benchmark video { max-height: min(76vh, 886px); object-fit:contain; }
+@media (max-width:720px) { #frame-readout {gap:6px 10px;} }
+/* Heatmap (27 operating points) */
+.hm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 20px 0 10px;
+}
+.hm-head h3 { margin: 0; }
+.hm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: .78rem;
+  color: var(--muted);
+}
+.hm-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.hm-swatch i {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  display: inline-block;
+  border: 1px solid rgba(0,0,0,.08);
+}
+.hm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.hm-card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 12px 14px 14px;
+  box-shadow: var(--shadow-sm);
+}
+.hm-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.hm-card-top strong { font-size: .92rem; color: var(--ink); }
+.hm-card-top span { font-size: .76rem; color: var(--muted); }
+.hm-tbl {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: .77rem;
+}
+.hm-tbl th {
+  background: none;
+  border: 0;
+  padding: 2px 3px 4px;
+  font-size: .74rem;
+  font-weight: 650;
+  color: var(--muted);
+  text-align: center;
+}
+.hm-tbl th.hm-rowlbl {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink-2);
+  padding-right: 4px;
+  white-space: nowrap;
+}
+.hm-tbl td {
+  border: 0;
+  padding: 0;
+  text-align: center;
+}
+.hm-tbl tr.hm-group-start th, .hm-tbl tr.hm-group-start td {
+  padding-top: 7px;
+}
+.hm-cell {
+  display: block;
+  width: 100%;
+  border: 1.5px solid transparent;
+  border-radius: 5px;
+  padding: 4px 2px;
+  font: 600 .75rem/1.2 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform .1s, border-color .12s;
+}
+.hm-cell:hover { border-color: var(--ink); }
+.hm-cell.selected {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.hm-c0 { background: #f2f6f5; color: #2b4547; }
+.hm-c1 { background: #dcebe8; color: #193d3f; }
+.hm-c2 { background: #b8d6d1; color: #0f3234; }
+.hm-c3 { background: #8bbab4; color: #0b2628; }
+
+/* Interactive Inspector Panels */
+.inspector-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 14px;
+}
+.panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.panel-head h3 { margin: 0; font-size: .96rem; }
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 12px;
+  margin: 0 0 12px;
+}
+.controls label {
+  display: grid;
+  gap: 4px;
+  font-size: .79rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+input, select, button {
+  font: inherit;
+  font-size: .86rem;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  padding: 5px 9px;
+}
+input { width: 5.8em; }
+input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+button {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border-color: #b5d6d0;
+  transition: background .15s;
+}
+button:hover, button:focus-visible { background: #d4eae5; }
+.controls[hidden], button[hidden] { display: none; }
+.hint { color: var(--warn-ink); font-size: .84rem; display: block; margin-bottom: 6px; }
+.hint:empty { display: none; }
+.point-tag {
+  font-size: .8rem;
+  font-weight: 650;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  padding: 3px 9px;
+  border-radius: 6px;
+}
+.panel .card-table {
+  box-shadow: none;
+  margin: auto 0 0;
+}
+.panel table th, .panel table td {
+  padding: 8px 8px;
+  font-size: .83rem;
+}
+
+/* 4-Step Pipeline Cards */
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin: 14px 0 22px;
+}
+.step-card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 15px 18px;
+  box-shadow: var(--shadow-sm);
+}
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #fff;
+  font-size: .78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.step-head strong { font-size: .95rem; color: var(--ink); }
+.step-card p { margin: 0; font-size: .89rem; line-height: 1.6; }
+.math {
+  display: inline-block;
+  font: .88rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+/* Backend Selection Cards */
+.backend-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0 14px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+}
+.card-top {
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.card h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+.card-tag {
+  display: inline-block;
+  font-size: .76rem;
+  font-weight: 650;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 5px;
+}
+.card dl { margin: 0; }
+.card dt {
+  font-size: .76rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 10px;
+}
+.card dt:first-child { margin-top: 0; }
+.card dd {
+  margin: 3px 0 0;
+  font-size: .88rem;
+  color: var(--ink-2);
+  line-height: 1.56;
+}
+
+/* Details / Collapsibles */
+details {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  margin-top: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+summary {
+  cursor: pointer;
+  font-weight: 650;
+  font-size: .92rem;
+  color: var(--ink);
+  padding: 12px 16px;
+  background: var(--surface-alt);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: "展开";
+  font-size: .79rem;
+  font-weight: 650;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+details[open] summary { border-bottom: 1px solid var(--rule); }
+details[open] summary::after { content: "收起"; }
+.details-body { padding: 14px 16px 16px; }
+.details-body > p:first-child { margin-top: 0; }
+
+/* Code */
+p code, dd code, li code, figcaption code, .spec-v code {
+  font: .85em ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: var(--surface-alt);
+  border: 1px solid var(--rule);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.snippet {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #162e31;
+  color: #edf5f2;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  font: 12.8px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  margin: 8px 0 14px;
+}
+
+/* Specs & Downloads */
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 14px 0 18px;
+}
+.spec-item {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  box-shadow: var(--shadow-sm);
+}
+.spec-k { font-size: .75rem; font-weight: 700; color: var(--muted); }
+.spec-v { font-size: .9rem; font-weight: 650; color: var(--ink); margin-top: 2px; }
+
+.dl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 12px 0;
+}
+.dl-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 13px 16px;
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s, background .15s;
+}
+.dl-card:hover {
+  border-color: var(--accent);
+  background: #f9fcfb;
+}
+.dl-title { font-weight: 650; color: var(--ink); font-size: .91rem; display: block; }
+.dl-sub { font-size: .79rem; color: var(--muted); display: block; margin-top: 2px; }
+.dl-ext {
+  font-size: .74rem;
+  font-weight: 700;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  border-radius: 5px;
+  padding: 3px 8px;
+  flex-shrink: 0;
+}
+.links { font-size: .85rem; color: var(--muted); margin-top: 12px; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+
+@media (max-width: 960px) {
+  .kpi-grid, .spec-grid { grid-template-columns: repeat(2, 1fr); }
+  .backend-cards, .hm-grid, .inspector-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .hero { grid-template-columns: 1fr; padding-block: 24px 20px; gap: 18px; }
+  .diagram svg { max-height: 164px; }
+  .kpi-grid, .steps-grid, .dl-grid, .spec-grid { grid-template-columns: 1fr; }
+  .jump { gap: 4px 14px; font-size: .84rem; }
+  th, td { padding: 8px 9px; font-size: .84rem; }
+  section { padding: 28px 0 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+@media print {
+  .nav-bar, .controls, .dl-grid, .media-foot button { display: none !important; }
+  body { background: #fff; font-size: 12px; }
+  section { padding: 14px 0; }
+  .card, .kpi, .step-card, .media-card, .card-table, .hm-card, .panel { break-inside: avoid; box-shadow: none; }
+}
+
+.diagnostic-card {background:white;border:1px solid var(--rule);border-radius:var(--radius);padding:17px;box-shadow:var(--shadow-sm)}
+.orientation-grid,.boom-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.orientation-plot {min-width:0}
+.orientation-plot svg,.boom-grid svg {display:block;width:100%;height:auto}
+.orientation-plot svg text,.boom-grid svg text {font-size:11px;fill:var(--muted);font-weight:500}
+.orientation-plot svg .nc0{stroke:#416999}
+.orientation-plot svg .nc1{stroke:#008278}
+.nk0{color:#416999}.nk1{color:#00776c}
+.curve-key,.read-norm,.trace-controls {display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted)}
+.curve-key{margin-bottom:15px;flex-wrap:wrap;gap:6px 17px}
+.curve-key span:not(:last-child)::before {content:'';display:inline-block;width:19px;border-top:3px solid currentColor;margin-right:5px;vertical-align:middle}
+.read-norm {justify-content:center;font-weight:650}
+.trace-controls {margin-top:13px;padding-top:12px;border-top:1px solid var(--rule)}
+.trace-controls[hidden],#boom-stats[hidden] {display:none}
+.trace-controls input {flex:1;min-width:40px;accent-color:var(--accent);cursor:pointer}
+.trace-controls output {font-weight:700;color:var(--ink);min-width:59px;text-align:right}
+.trace-controls button {background:var(--accent);color:white;border:none;font-size:14px;border-radius:6px;padding:7px 17px;cursor:pointer}
+.trace-controls button:hover{background:var(--accent-dark)}
+tr.highlight-unit{background:#eff9f6}
+.highlight-unit td:nth-child(5),#boom-results .highlight-unit td:nth-child(3){color:var(--accent-dark);font-weight:700}
+#normal-results td:nth-child(2),#normal-results th:nth-child(2){text-align:left}
+.boom-grid {grid-template-columns:1.08fr 1fr;gap:26px;align-items:center}
+.boom-grid svg text{font-size:16px;fill:var(--ink);font-weight:650}
+.boom-info h3 {margin:4px 0 8px;font-size:20px}
+#boom-stats div{display:flex;justify-content:space-between;border-top:1px solid var(--rule);padding:6px 0;color:var(--muted)}
+#boom-stats b{font-variant-numeric:tabular-nums;color:var(--accent-dark)}
+@media(max-width:790px){html{scroll-padding-top:106px}.orientation-grid,.boom-grid{grid-template-columns:1fr}.orientation-plot svg{max-width:455px;margin:auto}.diagnostic-card{padding:12px}.boom-grid{gap:10px}}
+
+
+/* PhysX architecture and usage */
+.px-flow li span {display:block;text-wrap:balance}
+.px-copy {float:right;background:#29494c;color:white;font:500 12px/1.5 system-ui,sans-serif;border:1px solid #8ba3a4;border-radius:5px;padding:4px 10px;cursor:pointer;margin:0 0 5px 14px}
+.px-copy:hover {background:#0a6c68}
+#physx-guide pre.snippet {display:flow-root}
+#physx-guide pre code {font-family:inherit}
+@media(max-width:1060px) {.px-copy {float:none;display:block;margin:0 0 8px auto}}
+@media print {.px-copy {display:none}}
+
+.px-flow {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:21px;padding:0;margin:19px 0;list-style:none}
+.px-flow li {position:relative;padding:12px 13px 14px;background:white;border:1px solid var(--rule);border-top:3px solid #147971;border-radius:8px;color:var(--ink-2);font-size:13px;line-height:1.52}
+.px-flow li:nth-child(3) {border-top-color:#c26728;background:#fff9f2}
+.px-flow small {font-size:12px;font-weight:650;color:var(--accent)}
+.px-flow li:nth-child(3) small {color:#9e511e}
+.px-flow strong {display:block;font-size:15px;margin:4px 0;color:var(--ink)}
+.px-flow li:not(:last-child)::after {content:"→";position:absolute;left:calc(100% + 1px);top:calc(50% - 15px);width:21px;text-align:center;color:var(--muted);font-size:19px}
+.px-drawing {position:relative}
+.px-drawing input {position:absolute;width:1px;height:1px;opacity:0}
+.px-drawing label {display:inline-block;background:var(--surface-alt);padding:6px 13px;border-radius:6px;font-weight:650;cursor:pointer;font-size:14px}
+.px-drawing input:checked + label {background:var(--accent);color:white}
+.px-drawing input:focus-visible + label {outline:3px solid #df8a4a;outline-offset:2px}
+.px-topo {display:none;grid-template-columns:1.08fr 1fr;gap:26px;align-items:center;margin-top:9px}
+#px-rod:checked ~ .px-rod,#px-cylinder:checked ~ .px-cylinder {display:grid}
+.px-topo p {font-size:14px;margin:5px 0 0}
+.px-topo svg {display:block;width:100%;height:auto}
+.px-topo svg rect {fill:#eaf5f1;stroke:#87b3a9}
+.px-topo svg text {fill:var(--ink);text-anchor:middle;font-weight:650;font-size:16px}
+.px-topo svg .px-joint text {font-size:14px;fill:var(--ink-2);font-weight:500}
+.px-topo svg .px-label {fill:#9c4a12;font-size:15px}
+.px-topo svg circle {fill:#fff6e7;stroke:#be6121;stroke-width:3}
+.px-edge,.px-close {stroke:#087c72;stroke-width:3;fill:none}
+.px-close {stroke:#be6121;stroke-dasharray:6 4}
+.px-legend {display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;border-top:1px solid var(--rule);padding-top:10px;color:var(--muted);font-size:13px;margin-top:10px}
+.px-legend span::before {content:'';display:inline-block;width:24px;border-top:3px solid #087c72;vertical-align:middle;margin-right:7px}
+.px-legend span:nth-child(2)::before {border-top:3px dashed #be6121}
+#physx-joints :is(td,th),#px-output :is(td,th) {text-align:left;white-space:normal;line-height:1.5}
+#physx-joints {table-layout:fixed}
+#physx-joints th:first-child {width:20%}
+#physx-joints th:nth-child(3) {width:28%}
+#physx-joints td:nth-child(3) {color:var(--accent-dark);font-weight:600}
+#px-output td:first-child,#px-output td:nth-child(2) {white-space:nowrap}
+#physx-guide p code,#physx-guide a {overflow-wrap:anywhere}
+.px-recipe {padding:0 0 0 22px;color:var(--ink-2)}
+.px-recipe li {padding-left:4px;margin:8px 0}
+.px-recipe li::marker {color:var(--accent);font-weight:bold}
+.px-recipe strong {color:var(--ink)}
+@media(max-width:930px) {
+  .px-flow {grid-template-columns:1fr;gap:14px}
+  .px-flow li {padding:8px 12px;border-top:1px solid var(--rule);border-left:3px solid #147971}
+  .px-flow li:nth-child(3) {border-top-color:var(--rule);border-left-color:#c26728}
+  .px-flow li:not(:last-child)::after {content:"↓";left:23px;top:100%;width:auto;font-size:14px;line-height:14px}
+  .px-flow strong {display:inline-block;margin:0 9px}
+  .px-flow li span {display:inline}
+  html {scroll-padding-top:105px}
+}
+@media(max-width:790px) {
+  .px-topo {grid-template-columns:minmax(0,1fr);gap:12px}
+  .px-topo svg {max-width:518px;margin:auto}
+  #physx-joints,#px-output {min-width:0}
+  #physx-joints thead,#px-output thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;display:block}
+  #physx-joints,#px-output,#physx-joints tbody,#px-output tbody,#physx-joints tr,#px-output tr {display:block}
+  #physx-joints thead tr,#px-output thead tr {display:table-row}
+  #physx-joints tr,#px-output tr {padding:10px 12px;border-bottom:1px solid var(--rule)}
+  #physx-joints tr:last-child,#px-output tr:last-child {border-bottom:0}
+  #physx-joints td,#px-output td {display:block;padding:3px 0;border:0;white-space:normal}
+  #physx-joints td:first-child,#px-output td:first-child {font-size:15px}
+  #physx-joints td:not(:first-child),#px-output td:not(:first-child) {display:grid;grid-template-columns:4.8em 1fr;column-gap:8px}
+  #physx-joints td::before,#px-output td::before {color:var(--muted);font-weight:500}
+  #physx-joints td:nth-child(2)::before {content:"树内关节"}
+  #physx-joints td:nth-child(3)::before {content:"树外约束"}
+  #physx-joints td:nth-child(4)::before {content:"重点验收"}
+  #px-output td:nth-child(2)::before {content:"示例实测"}
+  #px-output td:nth-child(3)::before {content:"如何判断"}
+}
+@media(max-width:440px) {
+  .px-flow strong {margin:0 0 3px 9px}
+  .px-flow strong::after {content:"";display:block}
+  .px-flow li {display:grid;grid-template-columns:auto 1fr;align-items:center}
+  .px-flow li span {grid-column:1/-1}
+  .jump {gap:2px 12px}
+  html {scroll-padding-top:126px}
+}
+@media print {
+  .px-drawing label,.px-drawing input {display:none}
+  .px-topo {display:grid;break-inside:avoid}
+  .px-flow,.diagnostic-card {break-inside:avoid}
+}
+
+.map-compare {margin-bottom:6px}
+.map-compare .step-card {display:flex;flex-direction:column;border-top:3px solid #09847b}
+.map-compare .step-card + .step-card {border-top-color:#ce7137}
+.map-compare .step-card p {margin:0 0 10px;flex:1}
+.map-compare .map-target,.map-compare .map-result {font-size:14px;font-variant-numeric:tabular-nums}
+.map-compare .map-target {border-top:1px solid var(--rule);padding-top:9px;color:var(--ink-2)}
+.map-compare .map-result strong {color:var(--accent-dark)}
+.map-compare .step-card + .step-card strong:last-child {color:#98440f}
+#mapping td:nth-child(4) {font-weight:650}
+#mapping tbody tr:first-child td:nth-child(4) {color:var(--accent-dark)}
+#mapping tbody tr:last-child td:nth-child(4) {color:#98440f}
+#map-formula .math {white-space:nowrap}
+.read-norm span {white-space:nowrap}
+@media(max-width:460px) {
+ .map-compare .map-target,.map-compare .map-result {font-size:13px}
+ .read-norm {gap:7px;flex-wrap:wrap;font-size:12px}
+}
+@media(max-width:690px) {
+  #mapping,#mapping tbody {display:block;min-width:0}
+  #mapping thead {display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #mapping tbody tr {display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;padding:12px;border-bottom:1px solid var(--rule)}
+  #mapping tbody tr:last-child {border-bottom:0}
+  #mapping tbody td {padding:0;border:0;text-align:left;white-space:normal;min-width:0;line-height:1.45}
+  #mapping td:first-child,#mapping td:nth-child(2) {grid-column:1/-1}
+  #mapping td:first-child {font-size:15px}
+  #mapping td:not(:first-child)::before {display:block;color:var(--muted);font-size:12px;font-weight:500}
+  #mapping td:nth-child(2)::before {content:"首段电机目标 A / B (°)"}
+  #mapping td:nth-child(3)::before {content:"台面实测 X (°)"}
+  #mapping td:nth-child(4)::before {content:"台面实测 Y (°)"}
+  #mapping td:nth-child(5)::before {content:"全程 Y RMS (°)"}
+  #mapping td:nth-child(6)::before {content:"球铰分离峰值 (µm)"}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap hero">
+    <div>
+      <span class="eyebrow">GPU 闭链仿真与控制基准报告</span>
+      <h1>通用闭链机构的<br>仿真与控制</h1>
+      <p class="hero-sub">在同一副双推杆上比较六种 GPU 求解方案的跟踪误差、几何闭合与单环境耗时。用 27 个工况观察载荷、频率和步长的影响，再用四杆台架说明闭环约束。</p>
+      <div class="pills">
+        <span class="pill">PhysX GPU</span>
+        <span class="pill">Newton 块稀疏 VBD</span>
+        <span class="pill">MuJoCo Warp</span>
+        <span class="pill">Newton Kamino · SCC / PADMM / LOX</span>
+      </div>
+    </div>
+    <figure class="diagram">
+      @@SCHEME@@
+      <figcaption>双推杆机构零位示意（圆点标出转轴与球铰中心）</figcaption>
+    </figure>
+  </div>
+</header>
+
+<div class="nav-bar">
+  <nav class="wrap jump" aria-label="报告目录">
+    <a href="#summary" class="active">核心结论</a>
+    <a href="#benchmark">重载对标</a>
+    <a href="#normalization">姿态归一化</a>
+    <a href="#range">宽工况趋势</a>
+    <a href="#control">闭链控制</a>
+    <a href="#physx-guide">PhysX 架构与使用</a>
+    <a href="#boom">油缸举臂</a>
+    <a href="#choose">后端选型</a>
+    <a href="#data">环境与数据</a>
+  </nav>
+</div>
+
+<main class="wrap">
+
+<!-- ==================== 00 · 核心结论 ==================== -->
+<section id="summary">
+  <div class="sec-head">
+    <div class="sec-tag">Executive Summary</div>
+    <h2>核心结论与指标总览</h2>
+    <p class="lead">六种方案共享双推杆模型和控制器。<strong>@@MATCHEDOUTCOME@@</strong> @@SPREAD@@ 另做<a href="#normalization">全程姿态归一化对照</a>，三种 Kamino 配置共 9 次均满足误差上限。<a href="#physx-guide">PhysX 架构与使用说明</a>给出六类机构的关节选型、运行命令和<a href="#boom">单缸举臂实测</a>。</p>
+  </div>
+
+  <div class="kpi-grid">
+    @@KCARDS@@
+    <div class="kpi">
+      <div class="kpi-label">闭链映射降低多轴串扰</div>
+      <div class="kpi-val">5.61° → 0.13°</div>
+      <p class="kpi-desc">单轴 +15° 指令下，<a href="#mapping-guide">完整闭链映射</a>使 Y 轴串扰下降 97.7%，全程 Y RMS 由 2.576° 降至 0.114°。</p>
+    </div>
+  </div>
+
+  <div class="card-table">
+    <table>
+      <caption class="visually-hidden">六种方案核心能力对比总览</caption>
+      <thead>
+        <tr>
+          <th>GPU 后端</th>
+          <th>对标 P50</th><th>首轮入选 P50</th>
+          <th>球铰 / 杆长峰值</th>
+          <th>宽工况通过数</th>
+          <th class="wrap-col">本次测试的传力方式</th>
+        </tr>
+      </thead>
+      <tbody>@@OVERVIEW@@</tbody>
+    </table>
+  </div>
+  <p class="note">P50 表示单个控制周期耗时的中位数，一半周期用时不超过这个值。对标 P50 和峰值取自重载精度匹配组。首轮入选 P50 是只设精度上限时的入选配置复测值，首轮未达标的项单独标记。宽工况使用第 02 节的第二套预设与默认容差。两组实验的控制周期分别为 1 ms 和 5 ms。</p>
+</section>
+
+<!-- ==================== 01 · 重载对标 ==================== -->
+<section id="benchmark">
+  <div class="sec-head">
+    <div class="sec-tag">01 · 重载基准测试</div>
+    <h2>2.5 kg 双推杆：同精度对标与刚度边界</h2>
+    <p class="lead">每个后端测试 12 组配置。先要求 X RMS ≤ 0.50°、Y RMS ≤ 0.25°，球铰与杆长峰值均在 0.5–2 µm 之间，再选两项峰值中偏离 1 µm 的最大倍数最小者。下表取三次独立复测。</p>
+  </div>
+
+  <div class="meta-strip">
+    <span class="meta-chip"><strong>负载</strong> 2.5 kg 双轴台面</span>
+    <span class="meta-chip"><strong>轨迹</strong> 1 s（X 0°→+5.73° 往返，Y −4.01° 往返两次）</span>
+    <span class="meta-chip"><strong>步长 / 控制</strong> 1 ms / 1 ms</span>
+    <span class="meta-chip"><strong>电机限幅</strong> 1.2 N·m</span>
+  </div>
+
+  <div class="card-table">
+    <table id="heavy">
+      <caption class="visually-hidden">2.5 kg 双推杆 ~1 µm 同精度对标（3 次复测）</caption>
+      <thead>
+        <tr>
+          <th>后端</th>
+          <th>~1 µm 对标参数</th>
+          <th>X RMS (°)</th>
+          <th>Y RMS (°)</th>
+          <th>球铰分离峰值 (µm)</th>
+          <th>杆长残差峰值 (µm)</th>
+          <th>周期 P50 / P95 (ms)</th><th>匹配次数</th>
+        </tr>
+      </thead>
+      <tbody>@@HEAVY@@</tbody>
+    </table>
+  </div>
+  <p class="note">TGS 数字依次为位置和速度迭代次数。VBD 的 k 为关节线性刚度，角刚度固定为 10⁵ N·m/rad。MuJoCo 的 τ 为时间常数，d₀、d(w) 为阻抗边界。Kamino SCC 与 PADMM 的 T 为关节恢复时间，ρ₀ 为 PADMM 初始罚参数。LOX 的 ε 为位置容差，λ 为关节修正松弛系数，εθ 为旋转容差。球铰峰值取四对球心的最大距离，杆长峰值取两端宿主安装点跨距与名义杆长之差的最大绝对值。</p>
+  <p class="note">单环境计时包含 Python 控制、物理求解、同步回读及 PhysX 桥接通信。角度 RMS 汇总 3,000 步，几何峰值取三次最大值。每次计时去掉前 100 步，分别计算 P50 和 P95，再取三次的中位数。本次新增 PADMM 和 LOX，在相同型号的 GPU 上独立运行。其余四组复用已核验的原始轨迹。此处的时间用于比较单环境调用开销，批量吞吐需另测。</p>
+  <div class="callout">
+    <div class="callout-title">LOX 能缩短多少时间？</div>
+    <p>@@KCOMPARISON@@</p>
+    <p>重型机械研究的 L5 是液压前臂，按每秒物理步数计时。本台架运行双推杆闭环控制，包含 Python 控制和同步回读。载荷、驱动、GPU、运行版本和计时范围均有差异，两项试验的加速倍数不能直接换算。</p>
+  </div>
+  <div class="callout">
+    <div class="callout-title">关节误差如何随参数变化</div>
+    <ul>
+      <li><strong>Kamino PADMM</strong>　@@PTREND@@</li>
+      <li><strong>Kamino LOX</strong>　@@LTREND@@</li>
+      <li><strong>Kamino SCC</strong>　@@KTREND@@ 对标组以两项峰值都接近 1 µm 为目标。@@KREPEAT@@</li>
+      <li><strong>块稀疏 VBD</strong>　保持 8 次迭代，将刚度从 10⁵ 提至 10⁸ N/m，复测球铰与杆长峰值降至 0.07 / 0.11 µm，X 轴 RMS 由 0.137° 升至 0.461°。</li>
+      <li><strong>PhysX GPU</strong>　TGS 位置迭代从 10 次增至 64 次，球铰分离由 1.20 增至 4.10 µm，杆长残差由 0.77 降至 0.24 µm。</li>
+      <li><strong>MuJoCo Warp</strong>　τ = 2 ms、两端阻抗均为 0.99 时接近 1 µm。此次测试中，阻抗达到 0.999 及以上的五组配置出现非有限状态。</li>
+    </ul>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">LOX 补测中，哪组原生参数能连续通过？</div>
+    <p>@@LOXRETEST@@</p>
+  </div>
+      <p class="note">按单次筛选规则选中 B 后，又分别复测 A、C，各三次。下表展示全部结果，主表仍用原先选中的 B。ε 表示位置容差，λ 表示关节修正松弛系数，εθ 表示旋转容差。A 使用默认 16 次上限和 10 µrad 旋转容差。</p>
+      <div class="card-table"><table id="refinement"><thead><tr><th>精调</th><th>参数</th><th>X / Y RMS (°)</th><th>三次球铰峰值 (µm)</th><th>三次杆长峰值 (µm)</th><th>匹配次数</th><th>周期 P50 (ms)</th></tr></thead><tbody>@@PRECISION@@</tbody></table></div>
+
+  <figure class="media-card">
+    @@FILM@@
+    <div id="frame-readout" hidden>
+      <label for="frame-slider">LOX 首次复测</label>
+      <input id="frame-slider" type="range" min="0" max="125" value="62" step="1" aria-label="逐帧查看 LOX 球铰和杆长误差">
+      <output id="frame-time" for="frame-slider"></output>
+      <span id="frame-badge" class="badge badge-hi"></span>
+      <div id="frame-metrics"></div>
+    </div>
+    <div class="media-foot">
+      <figcaption><strong>1 µm 对标配置同步回放（0.2× 慢放）。</strong>橙色 A 杆与绿色 B 杆协同倾转台面，每幅图下方以相同刻度显示四个球铰中的最大分离量，竖线标记当前时刻。回放采用各组首次复测的实测刚体位姿，LOX 对应主表 B 配置。曲线上的虚线表示 2 µm 门槛。三条 Kamino 曲线在后半段的变化见<a href="#normalization">姿态归一化对照</a>。</figcaption>
+      <button type="button" data-playback="2.48" hidden>定位 0.496 s 姿态</button>
+      <button type="button" data-playback="5" hidden>查看 LOX 超限帧 · 1.000 s</button>
+    </div>
+  </figure>
+
+  <details id="convergence">
+    <summary>内部收敛和实测误差是否一致？查看 PADMM、LOX 的逐步状态</summary>
+    <div class="details-body">
+      <p>在每个物理步结束后读取 <code>SolverKamino.status</code>。表格汇总每种配置三次复测的 3,000 步。两种算法各有自己的内部残差定义。机构验收另用实测角度、四对球心距离和两根杆的安装点跨距。</p>
+      <div class="card-table"><table id="iterations"><thead><tr><th>配置</th><th>迭代上限</th><th>迭代数 P50 / P95</th><th>内部收敛步数</th><th>球铰峰值 (µm)</th><th>杆长峰值 (µm)</th><th>周期 P50 (ms)</th></tr></thead><tbody>@@ITERATIONS@@</tbody></table></div>
+      <p>@@STATUSNOTE@@</p>
+      <h3>单独检查 LOX 的姿态积分</h3>
+      <p>@@NORMNOTE@@</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>只设精度上限时的首轮入选配置与独立复测</summary>
+    <div class="details-body">
+      <p>保留 X ≤ 0.50°、Y ≤ 0.25° 的门槛，球铰和杆长只要求各 ≤ 2 µm。在每个后端首轮的 9 组中按周期 P50 选取最快达标者，重新初始化三次。LOX 首轮均未达标，本表保留最大相对超限量最小的一组。它在精调后才达到上表的要求。</p>
+      <div class="card-table"><table id="fastest"><thead><tr><th>后端</th><th>首轮入选参数</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰 (µm)</th><th>杆长 (µm)</th><th>P50 / P95 (ms)</th></tr></thead><tbody>@@FASTEST@@</tbody></table></div>
+    </div>
+  </details>
+
+  <details>
+    <summary>高频泛化测试：将两轴频率提高 25%（X 1.25 Hz / Y 2.50 Hz）</summary>
+    <div class="details-body">
+      <p>沿用上表首轮入选参数，包括 LOX 首轮最接近门槛的一组。只改变轨迹频率，保持幅值和控制增益，各测试一次。@@HOLDOUTNOTE@@</p>
+      <div class="card-table">
+        <table id="holdout">
+          <thead>
+            <tr><th>后端</th><th>测试配置</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰分离峰值 (µm)</th><th>杆长残差峰值 (µm)</th></tr>
+          </thead>
+          <tbody>@@HOLDOUT@@</tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+  <details>
+    <summary>完整参数扫描明细（72 组候选与 3 组独立诊断，含中断记录）</summary>
+    <div class="details-body">
+      <p>每种方案有 9 组首轮和 3 组精调。LOX 另做 3 组姿态单位化诊断，不参与筛选。每组只跑一次。首轮周期最短指满足精度上限的候选中计时最短的一组。正文的重载表和动画使用约 1 µm 匹配组。LOX 的 ε 和 εθ 分别为位置和角度容差，λ 为关节修正松弛系数，R 为设成同一值的关节罚参数比例上下限。未标注的参数保留本版本默认值。</p>
+      <div class="card-table">
+        <table id="candidates">
+          <thead>
+            <tr><th>后端</th><th>参数</th><th>X RMS (°)</th><th>Y RMS (°)</th><th>球铰 (µm)</th><th>杆长 (µm)</th><th>周期 P50 (ms)</th><th>备注</th></tr>
+          </thead>
+          <tbody>@@CANDIDATES@@</tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+</section>
+
+<section id="normalization">
+  <div class="sec-head">
+    <div class="sec-tag">01 B · Kamino 误差诊断</div>
+    <h2>全程归一化后，三种算法的球铰峰值均低于 0.3 µm</h2>
+    <p class="lead">保持第 01 节的重载模型、控制器和三组对标参数不变，只在每个物理步开始时把刚体姿态四元数除以自身长度。归一化由适配器执行。三组的球铰峰值下降约 <strong>84%–94%</strong>，两轴跟踪 RMS 的改变量均小于 0.001°。原生 LOX 仍使用主表的 B 配置。</p>
+  </div>
+  <div class="card-table">
+    <table id="normal-results">
+      <thead><tr><th>算法</th><th>步前姿态</th><th>X RMS<br>(°)</th><th>Y RMS<br>(°)</th><th>球铰峰值<br>(µm)</th><th>杆长峰值<br>(µm)</th><th>周期 P50<br>(ms)</th><th>满足上限<br>次数</th></tr></thead>
+      <tbody>@@NORMTABLE@@</tbody>
+    </table>
+  </div>
+  <p class="note">每行独立启动 3 次，每次 1 s，物理与控制周期均为 1 ms。RMS 合并 3,000 步，峰值取三次最大值，P50 取三次周期中位数的中位数。分批计时，微小差异不足以说明加速。通过上限为 X ≤ 0.50°、Y ≤ 0.25°、球铰和杆长各 ≤ 2 µm。主表为匹配约 1 µm 的误差水平另设 0.5 µm 下界，本表低于该值仍达标。</p>
+  <h3>四个球铰中最大的瞬时分离量（µm）</h3>
+  <div class="diagnostic-card">
+    <div class="curve-key"><span class="nk0">原生推进</span><span class="nk1">全程归一化</span><span>虚线为 2 µm 上限</span></div>
+    <div class="orientation-grid">@@NORMPLOTS@@</div>
+    <div id="norm-tools" class="trace-controls" hidden>
+      <label for="norm-time">仿真时刻</label><input type="range" id="norm-time" min="0" max="1000" step="1" value="1000"><output for="norm-time" id="norm-clock">1.000 s</output>
+    </div>
+  </div>
+  <p class="note">蓝线为原生推进，绿线从第一步起对输入姿态归一化。两组均取首次复测，每毫秒采样一次。上表的峰值取三次复测中的最大值。</p>
+  <h3>为什么原生曲线到后半段仍在升高？</h3>
+  <p><strong>积分会把很小的姿态偏差带到下一步。</strong>本次使用的 Newton <code>75c9fa15</code> 在单精度下连续相乘更新四元数，所测积分路径没有逐步把模长恢复为 1。模长偏离 1 会影响后续关节安装点的变换。即使本步内部迭代达到容差，积分后的两个球心也可能仍有距离。例如原生 LOX 的首次复测在 1.000 s 用 8 次迭代报告收敛，球心仍相距 2.15 µm。</p>
+  <p>只改变每步输入姿态的模长，三种算法的球铰峰值就都下降了 84% 以上，而角度跟踪 RMS 几乎不变。这说明姿态模长漂移是本例后段分离增大的重要原因。分离量还受运动和约束修正影响，并不会持续单调增大。</p>
+  <div class="callout">
+    <div class="callout-title">这一步能修正什么？</div>
+    <p>归一化由本地适配器执行，保留旋转方向，不移动关节，也不把两个球心强制拉到一起。原生和归一化两组在测量时都先用单位四元数求球心。该处理能抑制模长漂移，无法消除角度积分误差、柔性约束残差、有限迭代误差和控制滞后。六方案主表、视频及宽工况统计保留原生结果。</p>
+  </div>
+  <details><summary>交叉检查与适用版本</summary><div class="details-body">
+    <p>另取双推杆台架的 5 组载荷与步长组合，每种算法在每组运行原生和归一化各一次，15 对中的球铰峰值均下降。该组控制周期为 5 ms，单独统计。</p>
+    <p>无闭链的单刚体自由转动也能复现模长漂移。取 SCC、Euler、1 ms、1 rad/s，运行 10 s，当前版本、<a href="https://github.com/newton-physics/newton/blob/v1.9.0/newton/_src/solvers/kamino/_src/core/math.py#L531-L547">Newton v1.9.0</a> 与 <a href="https://github.com/newton-physics/newton/blob/563d851ef18a0a7c254b56ca73f672370ba8e78b/newton/_src/solvers/kamino/_src/core/math.py#L529-L545">main 快照 563d851e</a> 的模长偏差均为 +20.896 ppm。1 ppm 表示百万分之一。这个值衡量模长，不能直接换算成角度或球心距离。版本结论限于这些提交与测试条件。</p>
+    <p>逐次结果可在<a href="#data">复现资源</a>下载。实验包内 <code>closed-loop-normalization/</code> 包含全程归一化轨迹、版本对照和双推杆补充数据。</p>
+  </div></details>
+</section>
+
+<!-- ==================== 02 · 宽工况扫描 ==================== -->
+<section id="range">
+  <div class="sec-head">
+    <div class="sec-tag">02 · 宽工况趋势与边界</div>
+    <h2>27 组工况扫描：步长与载荷敏感度分析</h2>
+    <p class="lead">覆盖 3 种载荷（0.25–10 kg）× 3 种 X 轴频率（1–4 Hz，Y 轴为其两倍）× 3 种步长（1–5 ms），重点观察<strong>同一后端在步长放大与重载下的退化规律</strong>（控制周期 5 ms，限幅 1.2 N·m）。</p>
+  </div>
+
+  <div class="callout">
+    <div class="callout-title">两套固定配置的步长响应</div>
+    <ul>
+      <li>本节把控制周期固定在 5 ms。每个工况按 200 个控制时刻计算角度 RMS，几何残差取所有物理子步的峰值。六种方案各用两套预设跑完 27 点。下面的趋势表采用第二套预设，热力图可切换基线和第二套预设。</li>
+      <li>@@KRANGE@@ 下方可切换工况或修改容差。</li>
+    </ul>
+  </div>
+
+  <div class="card-table">
+    <table>
+      <caption class="visually-hidden">六种方案步长放大 5 倍时的自身闭合变化趋势</caption>
+      <thead>
+        <tr>
+          <th>后端</th>
+          <th>第二套预设</th>
+          <th>2.5 kg · 2 Hz 球铰 (µm)</th>
+          <th>10 kg · 4 Hz 球铰 (µm)</th>
+          <th>球铰峰值倍率</th>
+          <th class="wrap-col">杆长峰值倍率</th>
+        </tr>
+      </thead>
+      <tbody>@@TREND@@</tbody>
+    </table>
+  </div>
+
+  <p class="note">箭头表示物理步长从 1 ms 改为 5 ms。倍率依次对应 2.5 kg / 2 Hz、10 kg / 4 Hz 两个工况，按未舍入的峰值计算。</p>
+  <details id="stress">
+    <summary>满载提频时，减少迭代能否同时改善跟踪？</summary>
+    <div class="details-body">
+      <p>10 kg 台面，X 4 Hz、Y 8 Hz，物理步长 2.5 ms，控制周期 5 ms。每项取该配置的第一回合。内部收敛比例统计 400 个物理步，饱和比例统计 200 个控制周期内至少一台电机达到 1.2 N·m 的次数占比。</p>
+      <div class="card-table"><table id="stress-data"><thead><tr><th>配置</th><th>迭代中位数 / 上限</th><th>内部收敛</th><th>X / Y RMS (°)</th><th>球铰 / 杆长峰值 (µm)</th><th>饱和</th><th>周期 P50 (ms)</th></tr></thead><tbody>@@STRESS@@</tbody></table></div>
+      <p>@@STRESSNOTE@@</p>
+      <p class="note">计时去掉前 20 个控制周期。只改 T 或 ε 的两行是该工况的独立扰动实验，未计入 27 工况通过数。两种算法的单次迭代工作量不同。</p>
+    </div>
+  </details>
+
+  <details id="range-inspector">
+    <summary>展开 27 工况逐点矩阵与交互查询（组内相对色阶，支持单点明细与容差筛选）</summary>
+    <div class="details-body">
+      <div id="matrix-choice" class="controls" hidden>
+        <label>求解器配置<select id="preset"><option value="base">基线</option><option selected value="alt">第二套</option></select></label>
+        <label>热力图指标<select id="metric"><option value="gap">球铰分离峰值 (mm)</option><option value="span">杆长残差峰值 (mm)</option><option value="angle">较差轴 RMS (°)</option><option value="cost">周期 P50 (ms)</option><option value="sat">电机饱和比例 (%)</option></select></label>
+      </div>
+      <div class="hm-head" style="margin-top:0">
+        <h3 id="matrix-title">球铰分离峰值 (mm)</h3>
+        <div class="hm-legend">
+          <span class="hm-swatch"><i style="background:#f2f6f5"></i>本后端低值</span>
+          <span class="hm-swatch"><i style="background:#dcebe8"></i>中低</span>
+          <span class="hm-swatch"><i style="background:#b8d6d1"></i>中高</span>
+          <span class="hm-swatch"><i style="background:#8bbab4"></i>本后端高值</span>
+        </div>
+      </div>
+      <p class="note">每张图独立着色。要横向比较，请读单元格数值。点击单元格，下方显示同一工况六种方案的角度与几何误差。容差表的分项统计跟随所选配置。</p>
+      <div id="heatmaps" class="hm-grid" aria-label="六种方案的 27 工况矩阵"></div>
+
+      <div class="inspector-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <h3 id="selection-name">单点工况 · 第二套</h3>
+            <span class="point-tag" id="point-label">2.5 kg · X 2 Hz / Y 4 Hz · Δt 2.5 ms</span>
+          </div>
+          <div id="point" class="controls" hidden>
+            <label>质量 (kg)<select id="mass"><option>0.25</option><option selected>2.5</option><option>10</option></select></label>
+            <label>X 频率 (Hz)<select id="hz"><option>1</option><option selected>2</option><option>4</option></select></label>
+            <label>步长 (ms)<select id="dt"><option>1</option><option selected>2.5</option><option>5</option></select></label>
+          </div>
+          <div class="card-table">
+            <table id="single">
+              <thead>
+                <tr>
+                  <th>后端</th>
+                  <th>X (°)</th>
+                  <th>Y (°)</th>
+                  <th>球铰 (mm)</th>
+                  <th>杆长 (mm)</th>
+                  <th>判定</th>
+                </tr>
+              </thead>
+              <tbody>@@ANCHOR@@</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3>按容差统计通过数（满分 27）</h3>
+          </div>
+          <form id="limits" class="controls" hidden>
+            <label>RMS (°)<input id="angle" type="number" value="1" min="0" step="any" required></label>
+            <label>球铰 (mm)<input id="gap" type="number" value="0.10" min="0" step="any" required></label>
+            <label>杆长 (mm)<input id="span" type="number" value="0.10" min="0" step="any" required></label>
+            <button type="reset">重置</button>
+          </form>
+          <span id="feedback" class="hint" aria-live="polite"></span>
+          <div class="card-table">
+            <table id="coverage">
+              <thead>
+                <tr>
+                  <th>后端</th>
+                  <th>基线</th>
+                  <th>第二套</th>
+                  <th>角度</th>
+                  <th>球铰</th>
+                  <th>杆长</th>
+                </tr>
+              </thead>
+              <tbody>@@COVER@@</tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+      <p class="note">SCC 与 PADMM 均从 α = 0.01 改为 T = 1 ms，PADMM 同时将 ρ₀ 从 1 改为 0.01。LOX 将位置容差从 10 µm 改为 0.05 µm，并将关节修正松弛系数 λ 从 0 改为 1。PhysX TGS 8 → 32（速度迭代 1）；VBD k 10⁵ → 5×10⁵ N/m（8 次迭代，10 kg 4 Hz 下最大杆长 0.114 mm）；MuJoCo 请求 τ 10 → 3 ms（1/2.5/5 ms 下有效值 3/5/10 ms，默认阻抗 0.90/0.95）。</p>
+      <noscript><p class="note">当前静态展示默认容差与中载锚点工况，完整逐回合数据见文末 CSV。</p></noscript>
+    </div>
+  </details>
+
+  <details>
+    <summary>单环境耗时、显存与主存占用（2.5 kg · 2 Hz · 2.5 ms 基线）</summary>
+    <div class="details-body">
+      <p>在 RTX PRO 4500 Blackwell 上统计 180 个稳态控制周期（剔除前 20 周期，三次重复中位数）：</p>
+      <div class="card-table">
+        <table>
+          <thead><tr><th>后端</th><th>周期中位数 (ms)</th><th>周期 P95 (ms)</th><th>驻留显存 (MiB)</th><th>主存 RSS (MiB)</th></tr></thead>
+          <tbody>@@COST@@</tbody>
+        </table>
+      </div>
+      <p class="note">耗时包含 Python 控制、物理子步与状态回读（PhysX 含桥接通信）；宽工况共 382 回合，包含 324 个主网格回合和 58 个重复或扰动回合。显存取回合结束时后端 GPU 进程的驻留量，含上下文及缓存。主存统计控制进程及其 SDK 子进程的 RSS。两者均为采样值，峰值可能更高。</p>
+    </div>
+  </details>
+</section>
+
+<!-- ==================== 03 · 闭链控制 ==================== -->
+<section id="control">
+  <div class="sec-head">
+    <div class="sec-tag">03 · 闭链控制与解耦验证</div>
+    <h2>引擎无关控制管线与运动学映射验证</h2>
+    <p class="lead">六种方案分别反馈自己的位置与速度。同一控制器依据安装点和名义杆长求解几何闭合，再通过传动雅可比将输出力矩换算为两台电机的力矩。</p>
+  </div>
+
+  <h3>四步通用闭链控制架构</h3>
+  <div class="steps-grid">
+    <div class="step-card">
+      <div class="step-head"><span class="step-num">1</span><strong>声明装配与杆件</strong></div>
+      <p>指定两刚体上的安装点局部坐标、名义杆长 <i>L</i>、杆质量与半径，框架自动构建带惯量的刚体连杆与两端球铰。</p>
+    </div>
+    <div class="step-card">
+      <div class="step-head"><span class="step-num">2</span><strong>构建几何闭合方程</strong></div>
+      <p>通过正运动学求取安装点世界坐标：双球头杆提供距离约束 <span class="math">‖p<sub>A</sub>(q) − p<sub>B</sub>(q)‖ − L = 0</span>；平面四杆采用点重合约束 <span class="math">p<sub>tip</sub>(q) − p<sub>pin</sub>(q) = 0</span>。</p>
+    </div>
+    <div class="step-card">
+      <div class="step-head"><span class="step-num">3</span><strong>输出角至电机目标映射</strong></div>
+      <p>以当前位形为初值沿同装配支路求解目标电机角，并对闭合方程求雅可比得局部传动矩阵 <span class="math">T = ∂q<sub>电机</sub>/∂x</span>，映射目标速度 <span class="math">q̇<sub>电机</sub> = T ẋ</span>。</p>
+    </div>
+    <div class="step-card">
+      <div class="step-head"><span class="step-num">4</span><strong>双环反馈与力矩投影</strong></div>
+      <p>叠加电机侧 PD 力矩与输出侧校正力矩：在实测位形下解 <span class="math">Tᵀ τ<sub>电机</sub> = τ<sub>输出</sub></span> 投影至主动电机，限幅后下发执行。</p>
+    </div>
+  </div>
+
+  <h3 id="mapping-guide">只让台面绕 X 轴转，为什么电机 A 也要动？</h3>
+  <p>动画两侧使用同一台 PhysX 双推杆机构，都保留四个球铰。首段目标都是 <strong>X = +15°、Y = 0°</strong>。X、Y 描述台面姿态，A、B 是两台电机。A 杆在台面上的安装点偏离 X 轴，台面绕 X 轴转时，这个点也会升降。要保持杆长和 Y 角，电机 A 就得带动杆的另一端一起调整。</p>
+  <div class="steps-grid map-compare">
+    <div class="step-card">
+      <div class="step-head"><strong>左侧 · 完整闭链映射</strong></div>
+      <p>同时考虑 X、Y 和两根杆的长度，根据安装点几何反求两台电机的目标角。台面姿态变化时，电机与输出轴之间的传动比也会变化。</p>
+      <div class="map-target">电机目标　A −9.58°　B +18.91°</div>
+      <div class="map-result">台面实测　X +14.56°　<strong>Y +0.13°</strong></div>
+    </div>
+    <div class="step-card">
+      <div class="step-head"><strong>右侧 · 独立轴固定传动比</strong></div>
+      <p>只让 Y 决定 A 的目标角，X 决定 B 的目标角，比例固定为零位附近的值。Y 目标为零，A 的目标也为零，因而漏掉了 X 轴倾转所需的电机 A 补偿。</p>
+      <div class="map-target">电机目标　A 0.00°　B +19.20°</div>
+      <div class="map-result">台面实测　X +13.17°　<strong>Y +5.61°</strong></div>
+    </div>
+  </div>
+  <p class="note">上方实测值是首段保持期间的均值。电机目标角为 0° 时，电机仍受连杆和反馈力矩作用。右侧电机 A 的实际平均角度为 @@MEASUREDA@@°。</p>
+
+  <figure class="media-card">
+    @@MAPFILM@@
+    <div class="media-foot">
+      <figcaption><strong>同一机构的两种电机换算（0.5× 慢放）。</strong>蓝框表示台面目标姿态。底部绿线与橙线分别表示左、右两组的 Y 轴跟踪误差。可定位到 0.64 s，对照两侧的实际 Y 角。</figcaption>
+      <button type="button" data-playback="1.28" hidden>定位 0.64 s 首段保持</button>
+    </div>
+  </figure>
+
+  <div class="card-table">
+    <table id="mapping">
+      <thead>
+        <tr>
+          <th>电机角换算方式</th>
+          <th>首段电机目标 A / B (°)</th>
+          <th>台面实测 X (°)</th>
+          <th>台面实测 Y (°)</th>
+          <th>全程 Y RMS (°)</th>
+          <th>球铰分离峰值 (µm)</th>
+        </tr>
+      </thead>
+      <tbody>@@MAPPING@@</tbody>
+    </table>
+  </div>
+  <p><strong>球铰闭合得很紧，台面也可能转错方向。</strong>三种换算下，球铰分离峰值都约为 2.7 µm。完整映射把首段 Y 轴偏转从 5.61° 降到 0.13°，减少约 97.7%。这个百分比只描述首段的 Y 轴串扰。</p>
+  <p class="note">全程 7 s，PhysX 5.9.2，CPU PGS 4 + 1。首段实测取 0.57–0.70 s 保持区间的均值。三组采用相同的物理闭链、轨迹、反馈增益和限幅，改变的是控制器换算电机目标、速度与反馈力矩的方法。</p>
+  <details id="map-formula">
+    <summary>固定比例和双轴耦合矩阵分别保留了哪些项？</summary>
+    <div class="details-body">
+      <p>以零位为起点，记台面角变化为 X、Y，两台电机的目标角变化为 A、B。以下系数来自这台机构的零位传动雅可比，换机构后需要重新计算。</p>
+      <p><strong>独立轴固定传动比</strong>只保留每台电机响应最强的那一项。<span class="math">A = 1.40Y</span>，<span class="math">B = 1.28X</span>。代入 X = 15°、Y = 0°，得到 A = 0°、B = 19.20°。</p>
+      <p><strong>零位双轴耦合矩阵</strong>保留两个轴的影响。<span class="math">A = −0.70X + 1.40Y</span>，<span class="math">B = 1.28X + 0.52Y</span>。代入相同目标，得到 A = −10.50°、B = 19.20°。它能消除大部分串扰，但比例仍固定在零位。</p>
+      <p><strong>完整闭链映射</strong>按目标姿态求两条杆长方程的解，用当前关节状态确定装配支路。该姿态下得到 A = −9.58°、B = 18.91°。控制器用目标姿态的传动矩阵换算速度，用实测姿态的传动矩阵换算反馈力矩。</p>
+    </div>
+  </details>
+
+  <details>
+    <summary>补充验证：开环传力消融与平面四杆闭合回放</summary>
+    <div class="details-body">
+      <p><strong>开环传力消融：</strong>保留远端球铰时台面 X/Y 行程达 5.74° / 4.08°（球铰分离峰值 2.7 µm）；断开远端连接后驱动电机，台面位移严格为 0° / 0°（断点最大间距 371.4 mm），证实负载驱动完全经由闭链球铰传递。</p>
+      <figure class="media-card">
+        @@FOURFILM@@
+        <div class="media-foot">
+          <figcaption><strong>平面四杆单点闭合回放（0.2× 慢放）。</strong>橙色曲柄经连杆驱动绿色摇杆，末端 <code>tip</code> 与 <code>pin</code> 重合闭环（左：Newton 局部 VBD，右：MuJoCo Warp）。</figcaption>
+        </div>
+      </figure>
+    </div>
+  </details>
+
+  <details>
+    <summary>可运行示例：双推杆配置、六种方案启动命令与控制循环</summary>
+    <div class="details-body">
+      <p>实验包中的 <code>closed_loop_control/fixtures/</code> 含 <code>two_rods.json</code> 与 <code>two_rods.xml</code>。长度用 m，质量用 kg，角度用 rad，力矩用 N·m。</p>
+      <pre class="snippet"><code id="fixture-json">@@FIXTURE@@</code></pre>
+      <p>在已配置依赖的仓库根目录，用 0.25 kg 原始夹具运行 1 s 演示。2.5 kg 重载对标和扫描命令见文末实验包。</p>
+      <pre class="snippet"><code>model=closed_loop_control/fixtures/two_rods.json
+bash closed_loop_control/run_backend.sh mjwarp "$model" --amplitude 0.10 -0.07
+bash closed_loop_control/run_backend.sh vbd-sparse "$model" --amplitude 0.10 -0.07
+bash closed_loop_control/run_backend.sh physx "$model" --amplitude 0.10 -0.07
+bash closed_loop_control/run_backend.sh kamino "$model" --amplitude 0.10 -0.07
+bash closed_loop_control/run_backend.sh padmm "$model" --amplitude 0.10 -0.07
+bash closed_loop_control/run_backend.sh lox "$model" --amplitude 0.10 -0.07</code></pre>
+      <p>核心控制循环接口（<code>q</code>、<code>qd</code> 按模型关节顺序，目标按 <code>outputs</code> 顺序）：</p>
+      <pre class="snippet"><code>q, qd, gap = plant.observe()
 for x_ref, xd_ref in trajectory:
     effort = mechanism.command(x_ref, q, qd, xd_ref)
     plant.step(effort)
-    q, qd, gap = plant.observe()</code></pre></details>
-<p class="note">示例覆盖固定基座、重力和每个运动体一个标量关节，电机数等于独立输出数。三后端共同测试的是有限行程旋转关节，无碰撞。球铰分离与杆长残差衡量仿真内的几何一致性；真实杆件挠度、间隙、冲击和有接触任务需另行建模与实测。</p></section>
-<section id="data"><h2>数据与复现</h2><p>本页的图、三段回放和下载文件均已内嵌，可离线打开。实验包包含控制器、台架模型、PhysX 桥接源代码、编译说明，以及工况扫描的 193 份逐步记录。仅复核指标时，可直接使用记录。</p>
-<div class="files"><a download="重载调参与独立复测.csv" href="@@TUNINGCSV@@">下载重载候选、复测与留出结果（CSV）</a><a download="闭链台架代码与工况数据.zip" href="@@PACKAGE@@">下载早期 27 工况代码与记录（ZIP）</a><a download="闭链工况逐次结果.csv" href="@@CSV@@">下载 193 回合统计（CSV）</a><a download="闭链对照实验摘要.json" href="@@JSON@@">下载重载调参、复测及其他实验摘要（JSON）</a></div>
-<p class="note">GPU 工况使用 NVIDIA RTX PRO 4500 Blackwell Server Edition，MuJoCo / MuJoCo Warp 3.17.0、Warp 1.19.0、PhysX SDK 5.9.2。块稀疏 Newton 运行时提交为 <code>d7349889</code>。重载调参与复测的逐步轨迹见分享分支 <code>reports/closed_loop_study/guide-evidence.zip</code> 的 <code>closed-loop-heavy-tuned/</code>。仓库的 <code>closed_loop_control/QUICKSTART.zh-CN.md</code> 提供环境配置、复测命令与数据字段定义。</p></section>
+    q, qd, gap = plant.observe()</code></pre>
+    </div>
+  </details>
+</section>
+
+<section id="physx-guide">
+  <div class="sec-head">
+    <div class="sec-tag">03 B · PhysX 通用架构与使用说明</div>
+    <h2>用关节树和树外约束构建闭链</h2>
+    <p class="lead">先用 <strong>Reduced Coordinate Articulation</strong>（约化坐标关节系统）表示一棵无环的关节树，再用独立的物理关节接回每个回路。树外关节仍参与求解和传力。执行器施加力或力矩，控制器读取实际状态，计算下一步指令。<a href="#physx-run">直接查看运行命令</a></p>
+  </div>
+  <ol class="px-flow" aria-label="PhysX 闭链架构的五个步骤">
+    <li><small>01 · 建模</small><strong>创建 Articulation</strong><span>定义基座、刚体、质量与惯量</span></li>
+    <li><small>02 · 选树</small><strong>建立无环关节树</strong><span>把驱动轴和主要限位留在树内</span></li>
+    <li><small>03 · 闭合</small><strong>添加树外物理约束</strong><span>按真实自由度连接两端局部坐标系</span></li>
+    <li><small>04 · 求解</small><strong>形成完整闭链</strong><span>共同求解各支路的运动与约束力</span></li>
+    <li><small>05 · 控制</small><strong>执行器驱动与反馈</strong><span>读取位置、速度和残差，更新驱动力</span></li>
+  </ol>
+  <div class="px-drawing diagnostic-card">
+    <input type="radio" name="px-example" id="px-rod" checked><label for="px-rod">双球头推杆</label>
+    <input type="radio" name="px-example" id="px-cylinder"><label for="px-cylinder">单缸举臂</label>
+    <div class="px-topo px-rod">
+      <svg viewBox="0 0 476 185" role="img" aria-label="推杆 A 的树内支路分别通往推杆与台面，杆端和台面之间由树外球铰闭合">
+        <path class="px-edge" d="M68 92H103V38H374M103 92V146H374"/>
+        <path class="px-close" d="M403 56V128"/>
+        <rect x="4" y="74" width="78" height="36" rx="8"/>
+        <rect x="165" y="20" width="86" height="36" rx="8"/>
+        <rect x="345" y="20" width="116" height="36" rx="8"/>
+        <rect x="165" y="128" width="86" height="36" rx="8"/>
+        <rect x="345" y="128" width="116" height="36" rx="8"/>
+        <text x="43" y="98">基座</text><text x="208" y="44">摇臂 A</text><text x="403" y="44">推杆 A</text>
+        <text x="208" y="152">倾转架</text><text x="403" y="152">台面</text>
+        <g class="px-joint"><text x="133" y="27">电机</text><text x="299" y="27">近端球铰</text><text x="133" y="135">X 轴</text><text x="298" y="135">Y 轴</text></g>
+        <circle cx="403" cy="92" r="6"/><text class="px-label" x="338" y="98">树外球铰</text>
+      </svg>
+      <div><strong>球头只要求两个球心重合</strong>
+        <p>图中只画 A 杆。电机转动摇臂，推杆经近端球铰接入树，远端通过 <code>PxSphericalJoint</code> 连接台面。B 杆用相同方式闭合另一个回路。</p>
+        <p>给定台面 X、Y 角，先由两根杆的长度求电机目标，再施加限幅力矩。台面由连杆带动。<a href="#control">查看传动映射</a></p>
+      </div>
+    </div>
+    <div class="px-topo px-cylinder">
+      <svg viewBox="0 0 476 185" role="img" aria-label="油缸支路与动臂支路共用一座基座，两支路用杆端树外转动副闭合">
+        <path class="px-edge" d="M68 92H103V38H374M103 92V146H374"/>
+        <path class="px-close" d="M403 56V128"/>
+        <rect x="4" y="74" width="78" height="36" rx="8"/>
+        <rect x="165" y="20" width="86" height="36" rx="8"/>
+        <rect x="345" y="20" width="116" height="36" rx="8"/>
+        <rect x="345" y="128" width="116" height="36" rx="8"/>
+        <text x="43" y="98">基座</text><text x="208" y="44">缸筒</text><text x="403" y="44">活塞杆</text>
+        <text x="403" y="152">动臂</text>
+        <g class="px-joint"><text x="132" y="27">缸底销</text><text x="298" y="27">移动副</text><text x="213" y="135">动臂支点 O</text></g>
+        <circle cx="403" cy="92" r="6"/><text class="px-label" x="325" y="98">树外销轴 B</text>
+      </svg>
+      <div><strong>销轴还要限制相对转动方向</strong>
+        <p>缸筒通过缸底销接入树，活塞杆沿移动副伸缩。杆端与动臂之间用 <code>PxRevoluteJoint</code> 闭合，销心重合、两根轴线共线，只保留绕销轴的转动。</p>
+        <p>给定缸长和速度，计算受限轴向力，等大反向施加在缸筒和活塞杆上。<a href="#boom">查看举臂实测回放</a></p>
+      </div>
+    </div>
+    <div class="px-legend"><span>树内关节</span><span>树外物理关节</span>方框表示刚体，连线表示连接关系。</div>
+  </div>
+  <h3>六类机构如何选择树外关节</h3>
+  <div class="card-table"><table id="physx-joints">
+    <thead><tr><th>应用场景</th><th>树内关节与支路</th><th>树外闭合约束</th><th>重点验收</th></tr></thead>
+    <tbody>
+      <tr><td>人形机器人并联踝关节</td><td>电机轴、踝转轴、推杆近端球铰</td><td>每根双球头杆一个 Spherical Joint</td><td>足地冲击时的球心分离、踝角跟踪</td></tr>
+      <tr><td>人形机器人并联腰部</td><td>电机轴、多轴腰部转动副、推杆近端球铰</td><td>每根双球头杆一个 Spherical Joint</td><td>带载杆长残差、轴间串扰、力矩饱和</td></tr>
+      <tr><td>平面四连杆</td><td>三处平行转动副</td><td>真实销轴用 Revolute Joint</td><td>销心重合、轴线对齐、死点附近传动比</td></tr>
+      <tr><td>挖掘机液压举臂</td><td>臂根和缸底转动副、缸内移动副</td><td>杆端销用 Revolute Joint</td><td>销心分离、缸长跟踪、轴向力</td></tr>
+      <tr><td>挖掘机铲斗多连杆</td><td>臂架与连杆转动副、各油缸移动副</td><td>按独立回路设置多个 Revolute Joint</td><td>逐环销心与轴线误差、斗尖轨迹</td></tr>
+      <tr><td>空间并联机构</td><td>按支链布置转动副、移动副和球铰</td><td>球头用 Spherical Joint，组合自由度可用 D6 Joint</td><td>自由度、奇异位形、平台位姿</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">表中为典型装配建议。球铰允许三个相对转动自由度，转动副只允许绕一根轴旋转。D6 默认锁定全部自由度，须按实物逐项放开。随附四杆示例的平面运动已由树内平行转轴限定，桥接程序只用球铰闭合远端点。若空间机构还要求轴线对齐，应使用转动副。参见 <a href="https://nvidia-omniverse.github.io/PhysX/physx/5.7.0/docs/Joints.html">PhysX 关节定义</a>。</p>
+  <h3 id="physx-run">使用说明 · 先运行示例</h3>
+  <p>从<a href="#data">复现资源</a>下载「闭链台架代码与工况数据.zip」。按包内 <code>closed_loop_control/QUICKSTART.zh-CN.md</code> 获取配套 Newton 分支，在干净的仓库根目录放入包内的 <code>closed_loop_control/</code> 和 <code>reports/closed_loop_study/</code>，随后在根目录运行命令。双推杆与四杆示例使用 Python 调用原生 PhysX GPU 程序，无需启动 Isaac Sim。</p>
+  <p class="note">以下命令适用于 Linux x86-64。需要 uv、C++17 编译器、NVIDIA GPU 和驱动。另备 PhysX SDK 5.9.2 的 checked 静态库与 GPU 动态库，以及含 cuda.h 的 CUDA 头文件目录。编译脚本从 SDK 下的 <code>bin/linux.x86_64/checked</code> 读取库。将前两行的路径替换为本机路径。</p>
+  <pre class="snippet" id="px-start"><code>export PHYSX_SDK=/path/to/physxsdk
+export CUDA_INCLUDE=/path/to/cuda/include
+uv sync --locked --extra sim --python 3.12
+bash closed_loop_control/build_physx_gpu.sh
+bash closed_loop_control/run_backend.sh physx closed_loop_control/fixtures/two_rods.json --amplitude 0.10 -0.07</code></pre>
+  <p><strong>读取终端结果。</strong>双推杆示例的两个幅值按输出轴顺序给出，单位为 rad。默认台面 0.25 kg、步长 1 ms、TGS 8 + 1，运行 1 s。第 01 节的重载对标另用 2.5 kg 和 TGS 10 + 1。</p>
+  <div class="card-table"><table id="px-output">
+    <thead><tr><th>输出字段</th><th>本次示例实测</th><th>如何判断</th></tr></thead>
+    <tbody>
+      <tr><td><code>output_rms</code></td><td>X 0.366°，Y 0.113°</td><td>程序输出 rad，乘 180/π 得到角度。检查实际输出能否跟上指令。</td></tr>
+      <tr><td><code>closure_peak_m</code></td><td>1.052 µm</td><td>程序输出 m，乘 10⁶ 得到 µm。检查四个球铰中最大的球心分离。</td></tr>
+      <tr><td><code>motor_abs_peak</code></td><td>0.056 / 0.052 N·m</td><td>与两台电机各自的 1.2 N·m 限幅比较，检查是否触顶。</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">上表为单次运行示例，便于核对单位和数量级。验收时按实际任务设定容差，独立复测。球心分离、杆长残差与角度跟踪应分开统计。</p>
+  <details id="px-other"><summary>运行平面四杆和单缸举臂</summary><div class="details-body">
+    <p>沿用前面的环境和双推杆桥接程序。四杆只需一个输出角幅值。单缸使用独立的 C++ 模型，命令行参数为物理步长，单位 µs。</p>
+    <pre class="snippet" id="px-more"><code>bash closed_loop_control/run_backend.sh physx closed_loop_control/fixtures/fourbar.json --amplitude 0.16
+bash closed_loop_control/build_physx_gpu.sh --boom
+build/closed-loop/physx-boom 1000 &gt; build/boom-1ms.csv</code></pre>
+    <p>油缸可选 500、1000、2500 µs。1 ms 对应 3,001 个采样点，含初始状态。用 <code>seat_x/y/z</code> 和 <code>eye_x/y/z</code> 组成的两个三维点求距离，取峰值。用 <code>target_m</code> 与 <code>slide_length_m</code> 之差求 RMS。<a href="#boom">与实测回放对照</a></p>
+  </div></details>
+  <h3>接入自己的机构</h3>
+  <ol class="px-recipe">
+    <li><strong>确定树内与树外连接。</strong><span>画出刚体和关节，选定基座，保证每个非根刚体只有一个父节点。每个独立回路优先选一处无驱动、无限位、无阻力的被动关节放到树外。检查剩余路径能到达所有刚体，核对闭合后自由度。</span></li>
+    <li><strong>校准安装点。</strong><span>用同一装配姿态下的世界坐标确定锚点，分别变换到两侧刚体的局部坐标。零位时两端球心应重合，销轴还需同轴。双球头杆的两个宿主安装点相距一个名义杆长。</span></li>
+    <li><strong>施加实际驱动力。</strong><span>双推杆按第 03 节的逆运动学和传动雅可比，把输出目标换算成两台电机的限幅力矩。举臂模型只向油缸施加轴向力。每步读取实际位置和速度，再计算下一次指令，避免同时强制指定被动轴的位姿。</span></li>
+    <li><strong>从静态装配逐步加到任务载荷。</strong><span>先检查零位，再做单轴慢扫、双轴联动和带载测试。分别记录闭合峰值、跟踪 RMS、饱和比例与周期耗时。冲击时超限，先查锚点、轴向与传动死点，再固定控制周期，分别试验减小物理步长和增加 TGS 位置迭代的效果。</span></li>
+  </ol>
+  <details id="px-custom"><summary>修改双推杆的 XML 与 JSON 配置</summary><div class="details-body">
+    <p>复制 <code>closed_loop_control/fixtures/two_rods.xml</code> 与同名 JSON，更新 JSON 的 <code>model</code> 文件名。XML 定义各刚体局部坐标、质量、惯量、转轴、行程与安装点。JSON 中 <code>motors</code>、<code>outputs</code> 对应 XML 的关节名，每个独立输出配一台电机。按名称顺序设置增益和 <code>effort_limit</code>。</p>
+    <p>以下为 <code>rods</code> 数组中第一根杆的实际配置。长度和半径用 m，质量用 kg。</p>
+    <pre class="snippet"><code>{
+  "sites": ["bottom_a", "top_a"],
+  "length": 0.18364367672206958,
+  "mass": 0.035,
+  "radius": 0.003
+}</code></pre>
+    <p><code>bottom_a</code> 是树内球铰的安装点，<code>top_a</code> 是远端宿主安装点。适配器创建带惯量的杆和树外球铰，避免重复添加同一约束。参考装配的跨距与名义杆长相差超过 10⁻⁸ m 时，示例加载器会拒绝该配置。这个检查只针对模型初始几何。</p>
+    <p>把启动命令中的 JSON 路径换成新文件，幅值数量与输出轴数一致。随附的 PhysX 桥接程序限于固定基座、无碰撞、每个运动刚体一个有限行程转轴，球头杆由程序生成。移动副、多缸、浮动基座、碰撞或 D6 需要适配模型和后端接口。</p>
+  </div></details>
+  <details id="px-sdk"><summary>直接使用 PhysX SDK 或在 Isaac Sim 中配置</summary><div class="details-body">
+    <p><strong>原生 SDK。</strong>用 <code>createArticulationReducedCoordinate()</code> 创建树，用 <code>createLink()</code> 逐级连接父子刚体，设置质量、惯量和关节局部坐标系。设置树内关节类型、活动轴、限位和求解迭代，再调用 <code>scene-&gt;addArticulation(*tree)</code>。下面两段是不同机构的替代选项。</p>
+    <pre class="snippet"><code>// 双球头杆。anchorA 与 anchorB 分别位于各自刚体的局部坐标系
+auto* joint = PxSphericalJointCreate(
+    *physics, links.at(a), PxTransform(anchorA),
+    links.at(b), PxTransform(anchorB));</code></pre>
+    <pre class="snippet"><code>// 举臂销轴。将关节坐标系的 X 轴转向本例两刚体各自的局部 Z 轴
+const PxQuat pinAxis(-PxHalfPi, PxVec3(0, 1, 0));
+auto* eye = PxRevoluteJointCreate(
+    *physics, boom, PxTransform(PxVec3(pinRadius, 0, 0), pinAxis),
+    rod, PxTransform(pinAxis));</code></pre>
+    <p>确认关节创建成功。施力后调用 <code>scene-&gt;simulate(dt)</code> 和 <code>scene-&gt;fetchResults(true)</code>，回读关节与刚体状态。完整实现分别位于 <code>reports/closed_loop_study/physx_fixture.cpp</code> 和 <code>physx_boom.cpp</code>。</p>
+    <p><strong>Isaac Sim / USD。</strong>设置 Articulation Root，保留闭合关节、Body 0 与 Body 1。对选定的被动关节勾选 <code>Exclude From Articulation</code>，保持关节启用。检查两端局部位置和轴线，确认关节树没有回路警告，再对树内主动轴施加驱动。</p>
+    <p>参考 <a href="https://nvidia-omniverse.github.io/PhysX/physx/5.7.0/docs/Articulations.html">PhysX Articulations</a> 与 <a href="https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/rig_closed_loop_structures.html">Isaac Sim 闭链装配教程</a>。</p>
+  </div></details>
+  <p class="note"><a href="https://docs.isaacsim.omniverse.nvidia.com/latest/robot_setup_tutorials/rig_closed_loop_structures.html#breaking-the-articulation-loop">NVIDIA 的建模指南</a>指出，树外关节的求解优先级较低，更容易集中出现误差。整机需额外验证浮动基座、足地接触或作业冲击，固定台架的微米级实测值不能直接作为整机精度承诺。</p>
+</section>
+
+<section id="boom">
+  <div class="sec-head">
+    <div class="sec-tag">03 C · PhysX 闭链应用</div>
+    <h2>单缸举臂实测</h2>
+    <p class="lead">按<a href="#physx-guide">树内驱动、树外销轴的架构</a>建立单缸举臂。只对油缸施加轴向力，观察销轴如何把力传给动臂。</p>
+  </div>
+  <div class="diagnostic-card">
+    <div class="boom-grid">
+      <svg viewBox="0 0 460 390" role="img" aria-label="单缸举臂，底座 O 和缸座 A 固定，连接 B 是树外转动副">
+        <defs><pattern id="boom-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#e7efec" stroke-width="1"/></pattern></defs>
+        <rect width="460" height="390" fill="url(#boom-grid)" rx="8"/>
+        <path d="M47 273L97.56 355.16H23V273Z" fill="#d7e3e0" stroke="#8ba5a2"/>
+        <path d="M343.94 164.92 A316 316 0 0 0 250.12 30.93" fill="none" stroke="#73958f" stroke-dasharray="4 5" stroke-width="2"/>
+        <text x="283" y="32">臂尖轨迹</text>
+        <g stroke-linecap="round">
+          <line id="boom-arm" x1="47" y1="273" x2="343.94" y2="164.92" stroke="#264e56" stroke-width="21"/>
+          <line id="boom-rod" x1="97.56" y1="355.16" x2="225.16" y2="208.15" stroke="#d47837" stroke-width="11"/>
+          <line id="boom-body" x1="97.56" y1="355.16" x2="193.84" y2="244.14" stroke="#09847b" stroke-width="23"/>
+        </g>
+        <g fill="white" stroke="#173e41" stroke-width="3">
+          <circle cx="47" cy="273" r="6"/><circle cx="97.56" cy="355.16" r="6"/>
+          <circle id="boom-pin" cx="225.16" cy="208.15" r="8" stroke="#be5b1d"/>
+        </g>
+        <text x="20" y="247">O</text><text x="81" y="381">A</text><text x="225.16" y="181.15" id="boom-b" text-anchor="middle">B</text>
+        <g transform="translate(279 286)"><path d="M0 0h25" stroke="#264e56" stroke-width="7"/><text x="35" y="5">2 m 动臂</text><path d="M0 29h25" stroke="#09847b" stroke-width="7"/><text x="35" y="34">缸筒</text><path d="M0 58h25" stroke="#d47837" stroke-width="7"/><text x="35" y="63">活塞杆</text></g>
+      </svg>
+      <div class="boom-info">
+        <div class="sec-tag">PhysX GPU · 1 ms · TGS 32 + 1</div>
+        <h3>观察 B 点如何传力</h3>
+        <p>O 是动臂支点，A 是缸底铰点，B 是树外销轴。缸筒和活塞杆受到大小相等、方向相反的轴向力，动臂没有直接驱动。前 0.5 s 保持初始指令，随后伸出再收回。</p>
+        <div id="boom-stats" hidden>
+          <div><span>动臂角度</span><b id="boom-angle"></b></div>
+          <div><span>目标缸长</span><b id="boom-target"></b></div>
+          <div><span>实际缸长</span><b id="boom-length"></b></div>
+          <div><span>轴向驱动力</span><b id="boom-force"></b></div>
+          <div><span>B 点销心分离</span><b id="boom-gap"></b></div>
+        </div>
+      </div>
+    </div>
+    <div class="trace-controls" id="boom-tools" hidden>
+      <button type="button" id="boom-play">播放</button><input type="range" id="boom-time" aria-label="举臂仿真时刻" min="0" max="300" step="1" value="0"><output for="boom-time" id="boom-clock">0.00 s</output>
+    </div>
+  </div>
+  <p class="note">回放根据 1 ms 工况的实测位姿每 10 ms 绘一帧，未放大销心间隙。固定基座，重力 9.81 m/s²，动臂 180 kg，缸筒 22 kg，活塞杆 12 kg。轴向 PD 增益为 2.5 × 10⁶ N/m 和 4 × 10⁴ N·s/m，限力 30 kN。树外连接使用 <code>PxRevoluteJoint</code>。</p>
+  <div class="card-table">
+    <table id="boom-results"><thead><tr><th>物理及控制步长</th><th>实际动臂角范围 (°)</th><th>销心分离峰值 (µm)</th><th>缸长跟踪 RMS (mm)</th><th>轴向力绝对峰值 (kN)</th></tr></thead><tbody>@@BOOMTABLE@@</tbody></table>
+  </div>
+  <p>每个步长运行 3 s、各一次，按全部物理采样点统计。<strong>销心分离</strong>衡量同一根销在两个刚体上的中心是否重合。<strong>缸长跟踪</strong>衡量执行器是否跟上指令。1 ms 时前者峰值为 1.81 µm，后者 RMS 仍有 1.20 mm。</p>
+  <div class="callout">
+    <div class="callout-title">推广到挖掘机整套工作装置</div>
+    <p>重型机械研究中的完整前臂有动臂、斗杆、铲斗三支油缸和四个独立闭环。可将三处杆端销与铲斗连杆的一处被动销作为候选树外连接。先核对装配姿态、轴线和自由度，排除重复约束，检查死点附近传动比，再在带载和接触工况下复测。</p>
+    <p>重型机械原报告对比了 MuJoCo Warp 与 Kamino。本页新增的 PhysX 数据来自独立的单缸模型，未模拟三缸联动、液压压力与流量、土壤接触或冲击。完整工作装置的精度仍需单独验证。</p>
+  </div>
+</section>
+
+<!-- ==================== 04 · 后端选型 ==================== -->
+<section id="choose">
+  <div class="sec-head">
+    <div class="sec-tag">04 · 方案选型</div>
+    <h2>六种 GPU 求解方案建模机制与选型建议</h2>
+    <p class="lead">按已有模型、闭链误差和控制周期选择。Kamino 的三项共用同一刚体模型，区别在于内部动力学算法。重型机械报告采用的默认算法是 PADMM，并另列 LOX 的速度。</p>
+  </div>
+
+  <div class="backend-cards">
+    <div class="card">
+      <div class="card-top">
+        <h3>PhysX GPU</h3>
+        <span class="card-tag">单环境调用延迟低</span>
+      </div>
+      <dl>
+        <dt>闭环建模</dt>
+        <dd><a href="#physx-guide">关节树与树外约束</a>共同闭合回路。双推杆用球铰，单缸举臂用转动副，由 TGS 迭代求解。</dd>
+        <dt>调参要点</dt>
+        <dd>位置迭代建议设在 <code>8–16</code>（大步长可增至 <code>32</code>）；单步过高迭代（≥ 24）未必继续压低残差。</dd>
+        <dt>推荐场景</dt>
+        <dd>已有 Isaac / USD / PhysX 资产栈，优先追求单环境低延迟与成熟刚体接触生态。</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <h3>Newton 块稀疏 VBD</h3>
+        <span class="card-tag">可调结构刚度</span>
+      </div>
+      <dl>
+        <dt>闭环建模</dt>
+        <dd>将树关节与闭环球铰统一纳入机构块稀疏联合求解，支持独立指定线性与角刚度。</dd>
+        <dt>调参要点</dt>
+        <dd>本台架测试了 10⁵ 至 10⁸ N/m 的线性刚度。模拟有柔度的机构时，应依据实测变形选取刚度。</dd>
+        <dt>推荐场景</dt>
+        <dd>要求极高几何刚度、大步长（2.5–5 ms）闭合稳定性，或需定制约束耦合与刚度建模。</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <div class="card-top">
+        <h3>MuJoCo Warp</h3>
+        <span class="card-tag">MJCF 资产平滑迁移 GPU</span>
+      </div>
+      <dl>
+        <dt>闭环建模</dt>
+        <dd>沿用 MJCF 树内球铰与连杆定义，通过 <code>connect</code> 点等式约束完成闭环。</dd>
+        <dt>调参要点</dt>
+        <dd>1 ms 步长下建议 <code>τ = 2 ms, d₀=d(w)=0.99</code>；注意 <code>τ ≥ 2Δt</code> 下限且阻抗勿设 ≥ 0.999。</dd>
+        <dt>推荐场景</dt>
+        <dd>已有成熟 MuJoCo 模型与策略，希望在小步长（≤ 2 ms）条件下直接迁移至 GPU。</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="card-top">
+        <h3>Newton Kamino · SCC</h3>
+        <span class="card-tag">刚性闭环约束</span>
+      </div>
+      <dl>
+        <dt>闭环建模</dt>
+        <dd>在 Newton 中为每根推杆建立两端球铰。SCC 用稀疏雅可比构造约束，双边关节用分块 Cholesky（LLTB）直接求解。</dd>
+        <dt>调参要点</dt>
+        <dd>显式指定 <code>joint_recovery_time</code> 后，位置偏差的速度修正系数为 1 / (Δt + T)。未指定时用 α / Δt。本表用 Euler 积分，T 的接口单位为秒。</dd>
+        <dt>适用场景</dt>
+        <dd>在 Newton 内评估刚性连杆及闭环约束，关心不同步长下的几何漂移。Kamino 仍属实验性求解器。本次三种 Kamino 算法均只测了固定基座、无碰撞工况。</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="card-top"><h3>Newton Kamino · PADMM</h3><span class="card-tag">原生默认算法</span></div>
+      <dl>
+        <dt>闭环建模</dt>
+        <dd>近端 ADMM 将双边关节和活动的单边约束放在一起迭代。每根推杆保留两端球铰、刚体质量和惯量。</dd>
+        <dt>调参要点</dt>
+        <dd>先比较恢复时间 T，再在相同 T 下扫描 <code>padmm.rho_0</code>。本次对照显示，初始罚参数会明显改变周期耗时。记录迭代上限和实际迭代数。</dd>
+        <dt>适用场景</dt>
+        <dd>希望以 Kamino 默认算法建立参照，后续还要评估触地或限位的机构。本台架没有验证多接触下的性能。</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <div class="card-top"><h3>Newton Kamino · LOX</h3><span class="card-tag">实验性算法</span></div>
+      <dl>
+        <dt>闭环建模</dt>
+        <dd>在速度层分开处理关节动力学与单边约束，再以 ADMM 协调两部分的速度。</dd>
+        <dt>调参要点</dt>
+        <dd>使用 <code>lox.position_tolerance</code>（m）、<code>rotation_tolerance</code>（rad）和 <code>joint_proximal_relaxation</code>。LOX 有自己的关节修正机制，不支持 SCC 和 PADMM 的恢复时间设置。</dd>
+        <dt>适用场景</dt>
+        <dd>适合单独评估刚体机构的求解成本。调小容差时一并检查迭代上限、内部收敛比和外部闭合误差。遇到 <code>failed</code> 应终止并排查该回合。</dd>
+      </dl>
+    </div>
+  </div>
+
+  <p class="links">参考文档　<a href="https://newton-physics.github.io/newton/latest/solvers/kamino.html">Newton Kamino</a> · <a href="https://docs.nvidia.com/isaaclab/isaac-lab/ecosystem">Isaac Lab 后端说明</a> · <a href="https://mujoco.readthedocs.io/en/stable/mjwarp/index.html">MuJoCo Warp 支持范围</a> · <a href="https://mujoco.readthedocs.io/en/stable/modeling.html#solver-parameters">MuJoCo 约束参数</a> · <a href="https://github.com/skulkar22/newton/tree/d734988948883c6db96fb0c00f5b2e0d47e736c5">块稀疏 VBD 运行时</a></p>
+</section>
+
+<!-- ==================== 05 · 环境与数据 ==================== -->
+<section id="data">
+  <div class="sec-head">
+    <div class="sec-tag">05 · 复现资源</div>
+    <h2>测试环境与离线数据下载</h2>
+    <p class="lead">本页内嵌三段回放、逐回合 CSV、实验摘要和台架复现包。下载 ZIP 后，从 <code>closed_loop_control/QUICKSTART.zh-CN.md</code> 开始。Kamino 使用 Newton 提交 <code>75c9fa15</code> 中的 SolverKamino 和本次新增的控制适配器。复现 GPU 测量还需配套的 Newton 运行时与驱动。</p>
+  </div>
+
+  <div class="spec-grid">
+    <div class="spec-item"><div class="spec-k">GPU 硬件</div><div class="spec-v">RTX PRO 4500 Blackwell</div></div>
+    <div class="spec-item"><div class="spec-k">PhysX SDK</div><div class="spec-v">5.9.2</div></div>
+    <div class="spec-item"><div class="spec-k">MuJoCo / Warp</div><div class="spec-v">3.17.0 / 1.19.0</div></div>
+    <div class="spec-item"><div class="spec-k">Newton 块稀疏提交</div><div class="spec-v"><code>d7349889</code></div></div>
+  </div>
+
+  <div class="dl-grid">
+    <a class="dl-card" download="重载调参与独立复测.csv" href="@@TUNINGCSV@@">
+      <span><span class="dl-title">重载参数扫描、复测与高频验证</span><span class="dl-sub">72 组候选、3 组诊断、两轮复测与提频记录</span></span>
+      <span class="dl-ext">CSV</span>
+    </a>
+    <a class="dl-card" download="闭链台架代码与工况数据.zip" href="@@PACKAGE@@">
+      <span><span class="dl-title">闭链台架源码与实验包</span><span class="dl-sub">控制器、台架模型、PhysX 桥接源码与逐步记录</span></span>
+      <span class="dl-ext">ZIP</span>
+    </a>
+    <a class="dl-card" download="Kamino归一化复测.csv" href="@@NORMALCSV@@">
+      <span><span class="dl-title">Kamino 姿态归一化对照</span><span class="dl-sub">3 种算法 × 2 种输入 × 3 次复测，含原生结果</span></span>
+      <span class="dl-ext">CSV</span>
+    </a>
+    <a class="dl-card" download="闭链工况逐次结果.csv" href="@@CSV@@">
+      <span><span class="dl-title">27 工况扫描 382 回合明细</span><span class="dl-sub">全量载荷、频率与步长组合的逐回合统计指标</span></span>
+      <span class="dl-ext">CSV</span>
+    </a>
+    <a class="dl-card" download="闭链对照实验摘要.json" href="@@JSON@@">
+      <span><span class="dl-title">对照实验结构化摘要</span><span class="dl-sub">重载对标、映射对照、开环消融与宽工况汇总</span></span>
+      <span class="dl-ext">JSON</span>
+    </a>
+  </div>
+  <p class="note">环境配置与复测命令见代码包内 <code>closed_loop_control/QUICKSTART.zh-CN.md</code>。</p>
+</section>
+
 </main>
+
 <script id="records" type="application/json">@@GRID@@</script>
 <script>
 (() => {
- const all = JSON.parse(document.getElementById('records').textContent);
- const names = {physx:'PhysX GPU',mjwarp:'MuJoCo Warp',sparse:'块稀疏 VBD'};
- const id = key => document.getElementById(key);
- const limits = ['angle','gap','span'].map(id);
- const conditions = ['mass','hz','dt'].map(id);
- const append = (body, values) => {
-   const row = body.insertRow();
-   for (const value of values) row.insertCell().textContent = value;
-   return row;
- };
- function refresh() {
-   if (!limits.every(input => input.value !== '' && input.validity.valid && Number.isFinite(input.valueAsNumber))) {
-     id('feedback').textContent = '请输入非负、有限的三个容差。表格保留最近一次有效结果。'; return;
-   }
-   id('feedback').textContent = '';
-   const [deg,gap,span] = limits.map(i=>i.valueAsNumber);
-   const [mass,hz,dt] = conditions.map(i=>Number(i.value));
-   const criteria = r => [Math.max(r[5],r[6])<=deg,r[7]<=gap,r[8]<=span];
-   const body = id('coverage').tBodies[0], point = id('single').tBodies[0];
-   body.replaceChildren(); point.replaceChildren();
-   for (const [engine,name] of Object.entries(names)) {
-     const data=all.filter(r=>r[0]===engine), tuned=data.filter(r=>r[1]);
-     const count=rs=>rs.filter(r=>criteria(r).every(Boolean)).length;
-     append(body,[name,count(data.filter(r=>!r[1])),count(tuned), ...[0,1,2].map(i=>tuned.filter(r=>criteria(r)[i]).length)]);
-     const r=tuned.find(r=>r[2]===mass && r[3]===hz && r[4]===dt);
-     const missed=['角度','球铰','杆长'].filter((_,i)=>!criteria(r)[i]);
-     const row=append(point,[name,r[5].toFixed(3),r[6].toFixed(3),r[7].toFixed(4),r[8].toFixed(4),missed.join('、') || '通过']);
-     row.lastElementChild.className=missed.length?'bad':'state';
-   }
-   id('point-label').textContent=`${mass} kg · X ${hz} Hz / Y ${2*hz} Hz · 物理步长 ${dt} ms`;
- }
- for (const button of document.querySelectorAll('[data-playback]')) {
-   button.hidden=false;
-   button.addEventListener('click', () => {
-     const video=button.closest('figure').querySelector('video');
-     video.pause();
-     const seek=()=>{video.currentTime=Number(button.dataset.playback);};
-     if (video.readyState >= 1) seek();
-     else {video.addEventListener('loadedmetadata',seek,{once:true});video.load();}
-   });
- }
- refresh(); id('point').hidden=false; id('limits').hidden=false;
- for (const input of [...limits,...conditions]) input.addEventListener('input',refresh);
- id('limits').addEventListener('submit',event=>event.preventDefault());
- id('limits').addEventListener('reset',()=>requestAnimationFrame(refresh));
+  const all = JSON.parse(document.getElementById('records').textContent);
+  const engines = [
+    { key: 'physx',  name: 'PhysX GPU',   sub: 'TGS 32+1' },
+    { key: 'sparse', name: '块稀疏 VBD',  sub: 'k = 5×10⁵ N/m' },
+    { key: 'mjwarp', name: 'MuJoCo Warp', sub: '请求 τ = 3 ms' },
+    { key: 'kamino', name: 'Kamino SCC', sub: 'T = 1 ms' },
+    { key: 'padmm', name: 'Kamino PADMM', sub: 'T = 1 ms · ρ₀ = 0.01' },
+    { key: 'lox', name: 'Kamino LOX', sub: 'ε = 0.05 µm · λ = 1' }
+  ];
+  const masses = [0.25, 2.5, 10.0];
+  const freqs  = [1, 2, 4];
+  const dts    = [1.0, 2.5, 5.0];
+
+  const id = key => document.getElementById(key);
+  const limits = ['angle', 'gap', 'span'].map(id);
+  const conditions = ['mass', 'hz', 'dt'].map(id);
+
+  function gapClass(v, minV, maxV) {
+    const span = maxV - minV;
+    const t = span > 0 ? (v - minV) / span : 0;
+    if (t <= 0.15) return 'hm-c0';
+    if (t <= 0.45) return 'hm-c1';
+    if (t <= 0.75) return 'hm-c2';
+    return 'hm-c3';
+  }
+
+  function fmtGap(v) {
+    return v < 0.001 ? v.toFixed(5) : v < 0.01 ? v.toFixed(4) : v < 0.1 ? v.toFixed(3) : v.toFixed(2);
+  }
+
+  const baseline = {physx:'TGS 8+1', sparse:'k = 10⁵ N/m', mjwarp:'τ = 10 ms',kamino:'α = 0.01',padmm:'α = 0.01 · ρ₀ = 1',lox:'ε = 10 µm · λ = 0'};
+  const values = {angle:r=>Math.max(r[5],r[6]),gap:r=>r[7],span:r=>r[8],cost:r=>r[9],sat:r=>r[10]};
+  const isAlt = () => id('preset').value === 'alt';
+  function buildHeatmaps() {
+    const metric = id('metric').value;
+    const read = values[metric];
+    id('matrix-title').textContent = id('metric').selectedOptions[0].textContent;
+    id('selection-name').textContent = '单点工况 · ' + (isAlt() ? '第二套' : '基线');
+    const host = id('heatmaps');
+    host.replaceChildren();
+    for (const eng of engines) {
+      const tuned = all.filter(r => r[0] === eng.key && r[1] === isAlt());
+      const vals = tuned.map(read);
+      const minV = Math.min(...vals);
+      const maxV = Math.max(...vals);
+      const card = document.createElement('div');
+      card.className = 'hm-card';
+      card.innerHTML = `<div class="hm-card-top"><strong>${eng.name}</strong><span>${isAlt() ? eng.sub : baseline[eng.key]}</span></div>`;
+
+      const tbl = document.createElement('table');
+      tbl.className = 'hm-tbl';
+      const thead = tbl.createTHead();
+      const hr = thead.insertRow();
+      hr.innerHTML = '<th class="hm-rowlbl">载荷 / 频率</th><th>1 ms</th><th>2.5 ms</th><th>5 ms</th>';
+
+      const tb = tbl.createTBody();
+      for (let mi = 0; mi < masses.length; mi++) {
+        const m = masses[mi];
+        for (let fi = 0; fi < freqs.length; fi++) {
+          const f = freqs[fi];
+          const tr = tb.insertRow();
+          if (mi > 0 && fi === 0) tr.className = 'hm-group-start';
+          const th = document.createElement('th');
+          th.className = 'hm-rowlbl';
+          th.textContent = `${m} kg · ${f} Hz`;
+          tr.appendChild(th);
+
+          for (const dt of dts) {
+            const rec = tuned.find(r => r[2] === m && r[3] === f && r[4] === dt);
+            const td = tr.insertCell();
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `hm-cell ${gapClass(read(rec), minV, maxV)}`;
+            btn.dataset.mass = String(m);
+            btn.dataset.hz = String(f);
+            btn.dataset.dt = String(dt);
+            btn.textContent = ['gap','span'].includes(metric) ? fmtGap(read(rec)) : read(rec).toFixed(metric === 'angle' ? 3 : metric === 'cost' ? 2 : 1);
+            btn.title = `${eng.name}｜${m} kg · ${f} Hz · Δt ${dt} ms｜球铰 ${rec[7].toFixed(4)} mm，杆长 ${rec[8].toFixed(4)} mm，周期 ${rec[9].toFixed(2)} ms，饱和 ${rec[10].toFixed(1)} %`;
+            btn.addEventListener('click', () => {
+              id('mass').value = String(m);
+              id('hz').value = String(f);
+              id('dt').value = String(dt);
+              const det = id('range-inspector');
+              if (det) det.open = true;
+              refresh();
+            });
+            td.appendChild(btn);
+          }
+        }
+      }
+      card.appendChild(tbl);
+      host.appendChild(card);
+    }
+  }
+
+  function highlightHeatmap(mass, hz, dt) {
+    for (const cell of document.querySelectorAll('.hm-cell')) {
+      const match = Number(cell.dataset.mass) === mass && Number(cell.dataset.hz) === hz && Number(cell.dataset.dt) === dt;
+      cell.classList.toggle('selected', match);
+    }
+  }
+
+  function refresh() {
+    if (!limits.every(input => input.value !== '' && input.validity.valid && Number.isFinite(input.valueAsNumber))) {
+      id('feedback').textContent = '请输入非负、有限的三个容差值。';
+      return;
+    }
+    id('feedback').textContent = '';
+    const [deg, gap, span] = limits.map(i => i.valueAsNumber);
+    const [mass, hz, dt] = conditions.map(i => Number(i.value));
+    const criteria = r => [Math.max(r[5], r[6]) <= deg, r[7] <= gap, r[8] <= span];
+
+    const body = id('coverage').tBodies[0];
+    const point = id('single').tBodies[0];
+    body.replaceChildren();
+    point.replaceChildren();
+
+    const rowsCov = engines.map(eng => {
+      const data = all.filter(r => r[0] === eng.key);
+      const tuned = data.filter(r => r[1] === isAlt());
+      const count = rs => rs.filter(r => criteria(r).every(Boolean)).length;
+      return {
+        name: eng.name,
+        base: count(data.filter(r => !r[1])),
+        tunedPass: count(data.filter(r=>r[1])),
+        parts: [0, 1, 2].map(i => tuned.filter(r => criteria(r)[i]).length),
+        rec: tuned.find(r => r[2] === mass && r[3] === hz && r[4] === dt)
+      };
+    });
+
+    const maxPass = Math.max(...rowsCov.map(x => isAlt() ? x.tunedPass : x.base));
+
+    for (const item of rowsCov) {
+      const tr = body.insertRow();
+      const cells = [item.name, item.base, item.tunedPass, ...item.parts];
+      cells.forEach((val, idx) => {
+        const td = tr.insertCell();
+        td.textContent = val;
+        if (idx === (isAlt() ? 2 : 1) && val === maxPass) td.className = 'best';
+      });
+
+      const r = item.rec;
+      const missed = ['角度', '球铰', '杆长'].filter((_, i) => !criteria(r)[i]);
+      const ptr = point.insertRow();
+      [item.name, r[5].toFixed(3), r[6].toFixed(3), r[7].toFixed(4), r[8].toFixed(4)].forEach(val => {
+        ptr.insertCell().textContent = val;
+      });
+      const badgeCell = ptr.insertCell();
+      const spanEl = document.createElement('span');
+      spanEl.className = missed.length ? 'badge badge-warn' : 'badge badge-ok';
+      spanEl.textContent = missed.join('、') || '达标';
+      badgeCell.appendChild(spanEl);
+    }
+
+    id('point-label').textContent = `${mass} kg · X ${hz} Hz / Y ${2 * hz} Hz · Δt ${dt} ms`;
+    highlightHeatmap(mass, hz, dt);
+  }
+
+  const telemetry = @@TELEMETRY@@;
+  const replay = document.querySelector('#benchmark video');
+  const slider = id('frame-slider');
+  function showFrame(index) {
+    index = Math.min(telemetry.length - 1, Math.max(0, index));
+    const [ms, gap, length, iterations, converged] = telemetry[index];
+    slider.value = index;
+    id('frame-time').textContent = (ms/1000).toFixed(3) + ' s';
+    const bad = gap > 2 || length > 2;
+    id('frame-badge').className = 'badge ' + (bad ? 'badge-warn' : 'badge-ok');
+    id('frame-badge').textContent = bad ? '几何误差超限' : '几何误差 ≤ 2 µm';
+    const status = !ms ? '初始位姿' : iterations + ' 次迭代  ·  ' + (converged ? '内部已收敛' : '达到上限，内部未收敛');
+    id('frame-metrics').textContent = '球铰分离 ' + gap.toFixed(2) + ' µm　 杆长残差 ' + length.toFixed(2) + ' µm　 ' + status;
+  }
+  id('frame-readout').hidden = false;
+  showFrame(62);
+  function showTime(t) { showFrame(Math.floor(t * 25 + 0.0001)); }
+  slider.addEventListener('input', () => {
+    replay.pause();
+    replay.currentTime = Number(slider.value) / 25;
+    showFrame(Number(slider.value));
+  });
+  replay.addEventListener('seeked', () => showTime(replay.currentTime));
+  replay.addEventListener('pause', () => showTime(replay.currentTime));
+  if ('requestVideoFrameCallback' in replay) {
+    function onFrame(_, meta) {
+      if (!replay.paused) showTime(meta.mediaTime);
+      replay.requestVideoFrameCallback(onFrame);
+    }
+    replay.requestVideoFrameCallback(onFrame);
+  } else {
+    replay.addEventListener('timeupdate', () => showTime(replay.currentTime));
+  }
+
+  // Video keyframe seek buttons
+  for (const button of document.querySelectorAll('[data-playback]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      const video = button.closest('figure').querySelector('video');
+      video.pause();
+      const seek = () => { video.currentTime = Number(button.dataset.playback); if(video === replay) showTime(video.currentTime); };
+      if (video.readyState >= 1) seek();
+      else { video.addEventListener('loadedmetadata', seek, { once: true }); video.load(); }
+    });
+  }
+
+  // Sticky nav ScrollSpy
+  const navLinks = [...document.querySelectorAll('.jump a')];
+  const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  if ('IntersectionObserver' in window && sections.length) {
+    const obs = new IntersectionObserver(entries => {
+      const visible = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (!visible.length) return;
+      const activeId = '#' + visible[0].target.id;
+      navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === activeId));
+    }, { rootMargin: '-15% 0px -70% 0px', threshold: 0 });
+    sections.forEach(s => obs.observe(s));
+  }
+
+  id('matrix-choice').hidden = false;
+  for (const selector of ['preset','metric']) {
+    id(selector).addEventListener('change', () => { buildHeatmaps(); refresh(); });
+  }
+  buildHeatmaps();
+  refresh();
+  id('point').hidden = false;
+  id('limits').hidden = false;
+  for (const input of [...limits, ...conditions]) input.addEventListener('input', refresh);
+  id('limits').addEventListener('submit', event => event.preventDefault());
+  id('limits').addEventListener('reset', () => requestAnimationFrame(refresh));
 })();
-</script></body></html>
+</script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const curves = @@KDATA@@;
+  const norm = () => {
+    const t = Number($('norm-time').value);
+    $('norm-clock').textContent = (t/1000).toFixed(3) + ' s';
+    for (const [key,series] of Object.entries(curves)) {
+      $('guide-'+key).setAttribute('d', 'M'+(24+0.28*t)+' 10V137');
+      $('read-'+key).innerHTML = series.map((vs,i) => '<span class="nk'+i+'">'+(i===0?'原生 ':'归一化 ')+vs[t].toFixed(3)+'</span>').join('') + ' µm';
+    }
+  };
+  $('norm-tools').hidden = false;
+  $('norm-time').addEventListener('input', norm);
+  norm();
+
+  const lift = @@LIFTTRACE@@;
+  const bar = $('boom-time'), play = $('boom-play');
+  const draw = i => {
+    const [x,y,goal,length,angle,gap,force] = lift[i];
+    const X = 47+158*x, Y = 273-158*y;
+    const bx = 47+0.6*158*x, by = 273-0.6*158*y;
+    const f = 930/length;
+    const move = (name,a,b,u='x2',v='y2') => {
+      $('boom-'+name).setAttribute(u,a);
+      $('boom-'+name).setAttribute(v,b);
+    };
+    move('arm',X,Y);
+    move('pin',bx,by,'cx','cy');
+    move('rod',bx,by);
+    move('body',97.56+f*(bx-97.56),355.16+f*(by-355.16));
+    move('b',bx,by-27,'x','y');
+    $('boom-angle').textContent=angle.toFixed(2)+'°';
+    $('boom-target').textContent=goal.toFixed(2)+' mm';
+    $('boom-length').textContent=length.toFixed(2)+' mm';
+    $('boom-gap').textContent=gap.toFixed(3)+' µm';
+    $('boom-force').textContent=force.toFixed(2)+' kN';
+    $('boom-clock').textContent=(i/100).toFixed(2)+' s';
+    bar.value=i;
+  };
+  let frame;
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = null;
+    play.textContent = Number(bar.value)===300 ? '重播':'播放';
+  }
+  play.addEventListener('click', () => {
+    if (frame) { stop(); return; }
+    const start = performance.now() - (Number(bar.value)===300 ? 0 : 10*Number(bar.value));
+    play.textContent='暂停';
+    const tick = time => {
+      const i=Math.max(0, Math.min(300,Math.floor((time-start)/10)));
+      draw(i);
+      if (i===300) stop();
+      else frame=requestAnimationFrame(tick);
+    };
+    frame=requestAnimationFrame(tick);
+  });
+  $('boom-tools').hidden=false;
+  $('boom-stats').hidden=false;
+  bar.addEventListener('input', () => {stop();draw(Number(bar.value));});
+  draw(0);
+})();
+</script>
+<script>
+(() => {
+  for (const pre of document.querySelectorAll('#px-start, #px-more')) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'px-copy';
+    button.textContent = '复制命令';
+    button.setAttribute('aria-live', 'polite');
+    const code = pre.querySelector('code');
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        button.textContent = '已复制';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(code);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        button.textContent = '已选中，请手动复制';
+      }
+      setTimeout(() => {button.textContent = '复制命令';}, 2600);
+    });
+    pre.prepend(button);
+  }
+})();
+</script>
+</body>
+</html>

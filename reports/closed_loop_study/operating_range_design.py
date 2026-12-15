@@ -10,11 +10,25 @@ MASSES = (0.25, 2.5, 10.0)
 FREQUENCIES = (1, 2, 4)
 STEPS_MS = (1.0, 2.5, 5.0)
 ANCHORS = ((2.5, 2, 2.5), (10.0, 4, 2.5))
-ALTERNATES = {"physx": "iter32", "mjwarp": "tau3", "sparse": "k500k"}
+ALTERNATES = {
+    "physx": "iter32",
+    "mjwarp": "tau3",
+    "sparse": "k500k",
+    "kamino": "recovery1",
+    "padmm": "rho001",
+    "lox": "pos005-relax1",
+}
 CONTROL_DT = 0.005
 CYCLES = 200
 THRESHOLDS = {"axis_rms_deg": 1.0, "gap_mm": 0.1, "span_mm": 0.1}
-TUNINGS = {"physx": ("iter4", "iter32"), "mjwarp": ("tau3", "tau20"), "sparse": ("iter2", "iter20", "k20k", "k500k")}
+TUNINGS = {
+    "physx": ("iter4", "iter32"),
+    "mjwarp": ("tau3", "tau20"),
+    "sparse": ("iter2", "iter20", "k20k", "k500k"),
+    "kamino": ("recovery1", "recovery10"),
+    "padmm": ("rho001", "recovery1"),
+    "lox": ("pos005-relax1", "pos1"),
+}
 
 
 def jobs(backend, phase=None):

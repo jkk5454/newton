@@ -10,6 +10,7 @@ from pathlib import Path
 import imageio_ffmpeg
 import numpy as np
 
+from reports.closed_loop_study.customer_guide import NAMES
 from reports.closed_loop_study.render import BLUE, GREEN, INK, MUTED, ORANGE, PAPER, Scene, Trace, text
 from reports.closed_loop_study.report import embed
 
@@ -18,37 +19,49 @@ CASES = {"nominal": "双推杆 · 台面 0.25 kg", "heavy": "双推杆 · 台面
 COLORS = (BLUE, GREEN, ORANGE)
 
 
-def movie(root, *, matched=False):
+def movie(root, *, matched=False, kamino=None):
     from PIL import Image, ImageDraw
 
-    traces = [Trace(root / ("matched" if matched else "heavy") / f"{key}-1.npz") for key in ENGINES]
-    base = Image.new("RGB", (1200, 600), PAPER)
+    folder = root / ("matched" if matched else "heavy")
+    recordings = {name: folder / f"{key}-1.npz" for key, name in ENGINES.items()}
+    colors = COLORS
+    output = root
+    filename = "三后端双推杆同步回放.mp4"
+    if kamino:
+        recordings["Newton Kamino · SCC"] = kamino / "tuned/matched/kamino-1.npz"
+        colors = (*COLORS, "#8845a5")
+        output = kamino
+        filename = "四后端双推杆同步回放.mp4"
+    traces = [Trace(file) for file in recordings.values()]
+    columns = len(recordings)
+    width = columns * 396 + 12
+    base = Image.new("RGB", (width, 600), PAPER)
     draw = ImageDraw.Draw(base)
     text(draw, 24, 8, "台面 2.50 kg · 同一双推杆机构", 30, INK, True)
     subtitle = "约 1 µm 匹配 · 首次独立复测" if matched else "实测刚体位姿"
     text(draw, 24, 55, subtitle + "   /   1 ms 物理步   /   0.2 倍速", 16, MUTED)
-    for col, name in enumerate(ENGINES.values()):
+    for col, name in enumerate(recordings):
         left = col * 396 + 12
         draw.rounded_rectangle((left, 92, left + 384, 458), radius=9, fill="white", outline="#c6d5cd")
         text(draw, left + 12, 101, name, 23, INK, True)
     text(draw, 27, 463, "四个球铰中最大的安装点分离量 (µm)", 18, INK, True)
-    x0, x1, y0, y1 = 84, 1162, 509, 564
+    x0, x1, y0, y1 = 84, width - 38, 509, 564
     peak = max(v.gap.max() for v in traces) * 1.08
     for frac in (0, 1):
         y = y1 - (y1 - y0) * frac
         draw.line([x0, y, x1, y], fill="#cad5cb")
         text(draw, 72, y, f"{frac * peak:.2f}", 13, MUTED, anchor="rm")
-    for tr, color, name, col in zip(traces, COLORS, ENGINES.values(), range(3), strict=True):
+    for tr, color, name, col in zip(traces, colors, recordings, range(columns), strict=True):
         draw.line(
             [(round(x0 + (x1 - x0) * i / 1000), round(y1 - (y1 - y0) * v / peak)) for i, v in enumerate(tr.gap)],
             fill=color,
             width=2,
         )
-        text(draw, 590 + col * 190, 466, name, 16, color, True)
+        text(draw, width - 205 * (columns - col), 466, name, 16, color, True)
     for frac in (0, 0.25, 0.5, 0.75, 1):
         text(draw, x0 + frac * (x1 - x0), 568, f"{frac:.2f} s", 13, MUTED, anchor="ma")
     writer = imageio_ffmpeg.write_frames(
-        str(root / "三后端双推杆同步回放.mp4"),
+        str(output / filename),
         base.size,
         fps=25,
         codec="libx264",
@@ -62,7 +75,7 @@ def movie(root, *, matched=False):
         for i in range(0, 1001, 8):
             frame = base.copy()
             draw = ImageDraw.Draw(frame)
-            text(draw, 1172, 15, f"仿真 {i / 1000:.3f} s", 21, INK, True, anchor="ra")
+            text(draw, width - 28, 15, f"仿真 {i / 1000:.3f} s", 21, INK, True, anchor="ra")
             for col, tr in enumerate(traces):
                 left = col * 396 + 12
                 scene = Scene(draw, left - 90, "two_rods")
@@ -72,7 +85,91 @@ def movie(root, *, matched=False):
             x = round(x0 + (x1 - x0) * i / 1000)
             draw.line((x, y0 - 2, x, y1), fill=INK, width=2)
             if i == 496:
-                frame.save(root / "台面双推杆.png")
+                frame.save(output / "台面双推杆.png")
+            writer.send(np.asarray(frame).tobytes())
+    finally:
+        writer.close()
+
+
+def six_way_movie(root, scc, variants):
+    """Render two rows of synchronized measured poses with identical per-panel gap scales."""
+    from PIL import Image, ImageDraw
+
+    colors = (BLUE, ORANGE, GREEN, "#774899", "#216377", "#aa4351")
+    panels = []
+    for (engine, label), color in zip(NAMES.items(), colors, strict=True):
+        base = {"kamino": scc / "tuned", "padmm": variants / "padmm/tuned", "lox": variants / "lox/tuned"}.get(
+            engine, root
+        )
+        trace = Trace(base / "matched" / f"{engine}-1.npz")
+        if panels:
+            np.testing.assert_allclose(trace.target, panels[0][1].target, atol=1e-10)
+        panels.append((label, trace, color))
+    limit = max(2.0, float(np.ceil(max(t.gap.max() for _, t, _ in panels))))
+    backdrop = Image.new("RGB", (1200, 1000), "#edf2ef")
+    header = ImageDraw.Draw(backdrop)
+    text(header, 22, 8, "双推杆闭链  /  六种求解配置", 29, INK, True)
+    text(header, 22, 53, "2.50 kg 台面   ·   物理与控制周期 1 ms   ·   匹配配置首次复测   ·   0.2 倍速", 17, MUTED)
+    text(
+        header,
+        1177,
+        53,
+        f"四个球铰中的最大分离量   /   统一纵轴 0–{limit:g} µm   ·   虚线 2 µm",
+        17,
+        MUTED,
+        anchor="ra",
+    )
+    cards = []
+    for label, tr, color in panels:
+        card = Image.new("RGB", (384, 432), "#ffffff")
+        draw = ImageDraw.Draw(card)
+        draw.rectangle((0, 0, 383, 4), fill=color)
+        text(draw, 14, 11, label, 23, color, True)
+        draw.line((14, 357, 370, 357), fill="#d3ded9")
+        draw.line((14, 409, 370, 409), fill="#b8c9c3")
+        cutoff = 409 - round(52 * 2 / limit)
+        for x in range(14, 366, 10):
+            draw.line((x, cutoff, x + 5, cutoff), fill="#d89360", width=1)
+        draw.line(
+            [(14 + round(356 * i / 1000), 409 - round(52 * g / limit)) for i, g in enumerate(tr.gap)],
+            fill=color,
+            width=2,
+        )
+        text(draw, 14, 410, "0 s", 13, MUTED)
+        text(draw, 370, 410, "1 s", 13, MUTED, anchor="ra")
+        cards.append(card)
+    writer = imageio_ffmpeg.write_frames(
+        str(variants / "六方案双推杆同步回放.mp4"),
+        backdrop.size,
+        fps=25,
+        codec="libx264",
+        pix_fmt_out="yuv420p",
+        macro_block_size=1,
+        quality=8,
+        output_params=["-movflags", "+faststart"],
+    )
+    writer.send(None)
+    try:
+        for i in range(0, 1001, 8):
+            frame = backdrop.copy()
+            draw = ImageDraw.Draw(frame)
+            text(draw, 1177, 10, f"仿真 {i / 1000:.3f} s", 23, INK, True, anchor="ra")
+            for j, (_, tr, color) in enumerate(panels):
+                card = cards[j].copy()
+                layer = ImageDraw.Draw(card)
+                pose = Image.new("RGB", (384, 458), "white")
+                scene = Scene(ImageDraw.Draw(pose), -90, "two_rods")
+                scene.draw_mechanism(tr, i, scale_origin=(295, 189))
+                card.paste(pose.crop((0, 160, 384, 441)), (0, 70))
+                text(layer, 14, 44, f"X {tr.q[i, 0]:+.2f}°   Y {tr.q[i, 1]:+.2f}°", 17, MUTED)
+                text(layer, 370, 44, f"分离 {tr.gap[i]:.2f} µm", 17, color, True, anchor="ra")
+                x = 14 + round(356 * i / 1000)
+                y = 409 - round(52 * tr.gap[i] / limit)
+                layer.line((x, 355, x, 411), fill=INK, width=2)
+                layer.ellipse((x - 4, y - 4, x + 4, y + 4), fill=color, outline="white")
+                frame.paste(card, (12 + 396 * (j % 3), 90 + 444 * (j // 3)))
+            if i == 496:
+                frame.save(variants / "六方案双推杆.png")
             writer.send(np.asarray(frame).tobytes())
     finally:
         writer.close()
@@ -120,7 +217,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--matched-only", action="store_true", help="Render the 1 µm matched-calibration movie")
+    parser.add_argument("--kamino", type=Path, help="Kamino data folder for the four-way matched replay")
+    parser.add_argument("--kamino-variants", type=Path, help="Include PADMM and LOX matched traces")
     args = parser.parse_args()
-    movie(args.root, matched=args.matched_only)
+    if args.kamino_variants and not args.kamino:
+        parser.error("--kamino-variants requires --kamino")
+    if args.kamino and not args.matched_only:
+        parser.error("--kamino requires --matched-only")
+    if args.kamino_variants:
+        six_way_movie(args.root, args.kamino, args.kamino_variants)
+    else:
+        movie(args.root, matched=args.matched_only, kamino=args.kamino)
     if not args.matched_only:
         report(args.root)

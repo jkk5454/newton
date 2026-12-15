@@ -4,7 +4,7 @@
 set -euo pipefail
 
 if [[ $# -lt 2 ]]; then
-    echo 'Usage: run_backend.sh {mjwarp|vbd-sparse|physx} MANIFEST --amplitude VALUE ... [--seconds N] [--device DEVICE]' >&2
+    echo 'Usage: run_backend.sh {mjwarp|vbd-sparse|physx|kamino|padmm|lox} MANIFEST --amplitude VALUE ... [--seconds N] [--device DEVICE]' >&2
     exit 2
 fi
 root=$(cd -- "$(dirname -- "$0")/.." && pwd)
@@ -14,7 +14,7 @@ shift 2
 runtime="$root"
 extra=()
 case "$backend" in
-    mjwarp) ;;
+    mjwarp|kamino|padmm|lox) ;;
     vbd-sparse)
         runtime="$root/external/newton-sparse"
         if [[ ! -f "$runtime/newton/__init__.py" ]]; then

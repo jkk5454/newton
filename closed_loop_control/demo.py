@@ -10,7 +10,7 @@ import numpy as np
 
 from .control import Mechanism, vector
 from .physx import PlantPhysX
-from .plants import PlantMuJoCoWarp, PlantVBD
+from .plants import PlantKamino, PlantMuJoCoWarp, PlantVBD
 
 
 def open_plant(system, backend, device, *, physx_driver=None):
@@ -19,6 +19,12 @@ def open_plant(system, backend, device, *, physx_driver=None):
         if physx_driver is None or device not in ("cpu", "cuda:0"):
             raise ValueError("Specify the native PhysX driver and device cpu or cuda:0")
         return PlantPhysX(system, physx_driver, gpu_iterations=8 if device == "cuda:0" else None)
+    elif backend in PlantKamino.METHODS:
+        return nullcontext(
+            PlantKamino(
+                system, device, method=PlantKamino.METHODS[backend], recovery_ms=1 if backend == "kamino" else None
+            )
+        )
     elif backend == "vbd-sparse":
         return nullcontext(
             PlantVBD(
@@ -65,6 +71,8 @@ def _run_trajectory(system, plant, backend, device, amplitude, seconds):
         target, velocity = reference(i * dt)
         effort = system.command(target, q, qd, velocity)
         plant.step(effort)
+        if backend == "lox":
+            plant.terminal_status()
         q, qd, gap = plant.observe()
         if not all(np.isfinite(a).all() for a in (q, qd, gap)):
             raise FloatingPointError(f"Nonfinite state at step {i + 1}")
@@ -89,7 +97,9 @@ def _run_trajectory(system, plant, backend, device, amplitude, seconds):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("manifest", type=Path)
-    parser.add_argument("--backend", choices=("vbd", "vbd-sparse", "mjwarp", "physx"), required=True)
+    parser.add_argument(
+        "--backend", choices=("vbd", "vbd-sparse", "mjwarp", "physx", *PlantKamino.METHODS), required=True
+    )
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--amplitude", type=float, nargs="+", required=True)
     parser.add_argument("--physx-driver", type=Path, help="Compiled native SDK bridge for --backend physx")

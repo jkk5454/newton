@@ -19,7 +19,7 @@ import warp as wp
 
 from closed_loop_control.control import Mechanism, TransmissionError
 from closed_loop_control.physx import PlantPhysX
-from closed_loop_control.plants import PlantMuJoCoWarp, PlantVBD, rotation
+from closed_loop_control.plants import PlantKamino, PlantMuJoCoWarp, PlantVBD, rotation
 from reports.closed_loop_study.gpu_case import FIXTURES_DIR
 from reports.closed_loop_study.operating_range_design import CONTROL_DT, CYCLES, ENGINES, THRESHOLDS, jobs
 
@@ -47,6 +47,19 @@ def inputs(root, mass, dt_ms, variant):
 
 def make_plant(backend, s, driver, variant):
     """Build the independent dynamics backend and record the applied configuration."""
+    if backend in PlantKamino.METHODS:
+        recovery = {"recovery1": 1, "recovery10": 10, "rho001": 1}.get(variant)
+        position_um = {"pos1": 1, "pos005-relax1": 0.05}.get(variant)
+        plant = PlantKamino(
+            s,
+            "cuda:0",
+            method=PlantKamino.METHODS[backend],
+            recovery_ms=recovery,
+            position_um=position_um,
+            relaxation=1.0 if variant == "pos005-relax1" else None,
+            rho=0.01 if variant == "rho001" else None,
+        )
+        return nullcontext(plant), plant.settings
     iters = int(variant[4:]) if variant.startswith("iter") else 8
     if backend == "physx":
         plant = PlantPhysX(s, driver, gpu_iterations=iters)
@@ -128,6 +141,7 @@ def trial(root, backend, job, driver):
     speed = amp * omega * np.sin(t[:, None] * omega) / 2
     outputs, gaps, span, effort, elapsed = [], [], [], [], []
     failure = None
+    status = []
     context, settings = make_plant(backend, s, driver, variant)
     with context as plant:
         q, v, gap = plant.observe()
@@ -146,6 +160,8 @@ def trial(root, backend, job, driver):
                 plant.step(cmd)
                 q, v, gap = plant.observe()
                 ns += time.perf_counter_ns() - tic
+                if backend in ("padmm", "lox"):
+                    status.append(plant.terminal_status())
                 if not all(np.isfinite(a).all() for a in (q, v, gap)):
                     failure = {"kind": "nonfinite", "at_s": (i * n + j + 1) * m.opt.timestep}
                     break
@@ -172,8 +188,12 @@ def trial(root, backend, job, driver):
     effort = np.asarray(effort).reshape(-1, 2)
     elapsed = np.asarray(elapsed)
     assert len(gap) == len(length) and len(gap) >= n * count and len(gap) < n * (count + 1)
+    extra = {}
+    if status:
+        extra["solver_iterations"], extra["solver_converged"] = np.asarray(status).T
     np.savez_compressed(
         keyfile,
+        **extra,
         output_rad=output,
         target_rad=goal[1 : count + 1],
         motor_nm=effort,
@@ -231,34 +251,45 @@ def trial(root, backend, job, driver):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
-    parser.add_argument("--physx-driver", type=Path, required=True)
+    parser.add_argument("--physx-driver", type=Path)
+    parser.add_argument("--kamino-only", action="store_true")
+    parser.add_argument("--kamino-method", choices=("scc", "padmm", "lox"), default="scc")
     parser.add_argument("--worker", choices=ENGINES)
     parser.add_argument("--phase", choices=("baseline", "alternate"), default="baseline", help=argparse.SUPPRESS)
     args = parser.parse_args()
     root = args.output.resolve()
-    if args.worker:
+    if args.kamino_only:
+        root.mkdir(parents=True, exist_ok=True)
+        engine = "kamino" if args.kamino_method == "scc" else args.kamino_method
+        for job in jobs(engine):
+            trial(root, engine, job, None)
+    elif not args.physx_driver:
+        parser.error("--physx-driver is required for the original three backends")
+    elif args.worker:
         for job in jobs(args.worker, args.phase):
             trial(root, args.worker, job, args.physx_driver.resolve())
         return
-    root.mkdir(parents=True, exist_ok=False)
-    for phase in ("baseline", "alternate"):
-        for backend in ENGINES:
-            subprocess.run(
-                [
-                    sys.executable,
-                    __file__,
-                    str(root),
-                    "--worker",
-                    backend,
-                    "--phase",
-                    phase,
-                    "--physx-driver",
-                    str(args.physx_driver.resolve()),
-                ],
-                check=True,
-            )
-    rows = [json.loads(p.read_text()) for k in ENGINES for p in sorted((root / k).glob("*.json"))]
-    assert len(rows) == sum(len(jobs(k)) for k in ENGINES)
+    else:
+        root.mkdir(parents=True, exist_ok=False)
+        for phase in ("baseline", "alternate"):
+            for backend in ENGINES:
+                subprocess.run(
+                    [
+                        sys.executable,
+                        __file__,
+                        str(root),
+                        "--worker",
+                        backend,
+                        "--phase",
+                        phase,
+                        "--physx-driver",
+                        str(args.physx_driver.resolve()),
+                    ],
+                    check=True,
+                )
+    engines = (engine,) if args.kamino_only else ENGINES
+    rows = [json.loads(p.read_text()) for k in engines for p in sorted((root / k).glob("*.json"))]
+    assert len(rows) == sum(len(jobs(k)) for k in engines)
     summary = {
         "gpu": wp.get_device("cuda:0").name,
         "control_dt": CONTROL_DT,

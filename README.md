@@ -19,7 +19,7 @@ Newton was initiated by [Disney Research](https://www.disneyresearch.com/), [Goo
 
 [中文快速开始](closed_loop_control/QUICKSTART.zh-CN.md) · [下载离线交互报告](https://github.com/jkk5454/newton/raw/refs/heads/jkk5454/closed-loop-backends/reports/closed_loop_study/customer-guide.html) · [机构输入与控制接口](closed_loop_control/README.md)
 
-同一个双推杆或四杆模型可切换到 PhysX GPU、MuJoCo Warp 或 Newton 块稀疏 VBD。快速开始包含锁定的运行时、原生桥接编译命令和三个后端的运行入口。报告内含回放、27 个工况的容差比较及原始数据下载。
+双推杆台架可切换到 PhysX GPU、MuJoCo Warp、Newton 块稀疏 VBD 或 Newton Kamino（SCC、PADMM、LOX）。快速开始包含锁定的运行时、原生桥接编译命令和六种方案的运行入口。报告内含回放、27 个工况的容差比较及原始数据下载。
 
 ## Requirements
 
