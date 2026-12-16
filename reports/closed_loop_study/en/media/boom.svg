@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -41 484 442" width="968" height="884">
+ <title>Cylinder-driven boom with pivots O and A and an external pin B</title><style>text{font-family:Lato,Arial,sans-serif} text{font-size:16px;fill:#122c40;font-weight:650}</style>
+ <rect x="-12" y="-41" width="484" height="442" fill="white"/><text x="18" y="-7" font-size="18">Cylinder-driven boom · Initial pose</text>
+ <g>
+<defs><pattern height="40" id="boom-grid" patternUnits="userSpaceOnUse" width="40"><path d="M40 0H0V40" fill="none" stroke="#e7efec" stroke-width="1"></path></pattern></defs>
+<rect fill="url(#boom-grid)" height="390" rx="8" width="460"></rect>
+<path d="M47 273L97.56 355.16H23V273Z" fill="#d7e3e0" stroke="#8ba5a2"></path>
+<path d="M343.94 164.92 A316 316 0 0 0 250.12 30.93" fill="none" stroke="#73958f" stroke-dasharray="4 5" stroke-width="2"></path>
+<text x="283" y="32">Tip path</text>
+<g stroke-linecap="round">
+<line id="boom-arm" stroke="#264e56" stroke-width="21" x1="47" x2="343.94" y1="273" y2="164.92"></line>
+<line id="boom-rod" stroke="#d47837" stroke-width="11" x1="97.56" x2="225.16" y1="355.16" y2="208.15"></line>
+<line id="boom-body" stroke="#09847b" stroke-width="23" x1="97.56" x2="193.84" y1="355.16" y2="244.14"></line>
+</g>
+<g fill="white" stroke="#173e41" stroke-width="3">
+<circle cx="47" cy="273" r="6"></circle><circle cx="97.56" cy="355.16" r="6"></circle>
+<circle cx="225.16" cy="208.15" id="boom-pin" r="8" stroke="#be5b1d"></circle>
+</g>
+<text x="20" y="247">O</text><text x="81" y="381">A</text><text id="boom-b" text-anchor="middle" x="225.16" y="181.15">B</text>
+<g transform="translate(279 286)"><path d="M0 0h25" stroke="#264e56" stroke-width="7"></path><text x="35" y="5">2 m boom</text><path d="M0 29h25" stroke="#09847b" stroke-width="7"></path><text x="35" y="34">Barrel</text><path d="M0 58h25" stroke="#d47837" stroke-width="7"></path><text x="35" y="63">Rod</text></g>
+</g></svg>

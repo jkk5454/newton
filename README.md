@@ -6,6 +6,22 @@
 
 # Newton
 
+## Closed-loop mechanisms · Simulation and control
+
+[**English report**](https://github.com/jkk5454/newton/raw/refs/heads/jkk5454/closed-loop-backends/reports/closed_loop_study/Closed_Loop_Simulation_and_Control.html) · [**Videos and quick start**](reports/closed_loop_study/en/README.md) · [**Source and data**](https://github.com/jkk5454/newton/raw/refs/heads/jkk5454/closed-loop-backends/reports/closed_loop_study/Closed_Loop_English_Assets.zip)
+
+Compare **PhysX GPU**, **block-sparse VBD**, **MuJoCo Warp** and three **Newton Kamino** solvers on the same two-rod linkage. Explore 27 load, speed and step combinations. See how two motors control one tilt.
+
+Save the [HTML report](https://github.com/jkk5454/newton/raw/refs/heads/jkk5454/closed-loop-backends/reports/closed_loop_study/Closed_Loop_Simulation_and_Control.html) to your computer and open it in a browser. The charts, videos and downloads work offline.
+
+## 通用闭链机构 · 客户分支
+
+[中文快速开始](closed_loop_control/QUICKSTART.zh-CN.md) · [下载离线交互报告](https://github.com/jkk5454/newton/raw/refs/heads/jkk5454/closed-loop-backends/reports/closed_loop_study/customer-guide.html) · [机构输入与控制接口](closed_loop_control/README.md)
+
+双推杆台架可切换到 PhysX GPU、MuJoCo Warp、Newton 块稀疏 VBD 或 Newton Kamino（SCC、PADMM、LOX）。快速开始包含锁定的运行时、原生桥接编译命令和六种方案的运行入口。报告内含回放、27 个工况的容差比较及原始数据下载。
+
+## About Newton
+
 Newton is a GPU-accelerated physics simulation engine built upon [NVIDIA Warp](https://github.com/NVIDIA/warp), specifically targeting roboticists and simulation researchers.
 
 Newton extends and generalizes Warp's ([deprecated](https://github.com/NVIDIA/warp/discussions/735)) `warp.sim` module, and integrates
@@ -14,12 +30,6 @@ Newton extends and generalizes Warp's ([deprecated](https://github.com/NVIDIA/wa
 Newton is a [Linux Foundation](https://www.linuxfoundation.org/) project that is community-built and maintained. Code is licensed under [Apache-2.0](https://github.com/newton-physics/newton/blob/main/LICENSE.md). Documentation is licensed under [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). Additional and third-party license texts are available in [`newton/licenses`](https://github.com/newton-physics/newton/tree/main/newton/licenses).
 
 Newton was initiated by [Disney Research](https://www.disneyresearch.com/), [Google DeepMind](https://deepmind.google/), and [NVIDIA](https://www.nvidia.com/).
-
-## 通用闭链机构 · 客户分支
-
-[中文快速开始](closed_loop_control/QUICKSTART.zh-CN.md) · [下载离线交互报告](https://github.com/jkk5454/newton/raw/refs/heads/jkk5454/closed-loop-backends/reports/closed_loop_study/customer-guide.html) · [机构输入与控制接口](closed_loop_control/README.md)
-
-双推杆台架可切换到 PhysX GPU、MuJoCo Warp、Newton 块稀疏 VBD 或 Newton Kamino（SCC、PADMM、LOX）。快速开始包含锁定的运行时、原生桥接编译命令和六种方案的运行入口。报告内含回放、27 个工况的容差比较及原始数据下载。
 
 ## Requirements
 

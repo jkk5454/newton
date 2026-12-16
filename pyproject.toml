@@ -379,6 +379,7 @@ PN = "PN"
 pnd = "pnd"
 
 [tool.typos.default.extend-identifiers]
+seeked = "seeked"  # HTML media event used by the offline replays
 PNGs = "PNGs"
 Haa = "Haa"
 iy = "iy"

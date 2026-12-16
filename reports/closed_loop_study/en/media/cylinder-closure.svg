@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -45 500 241" width="1000" height="482">
+ <title>Pin B connects the rod to the boom</title><style>text{font-family:Lato,Arial,sans-serif} g rect{fill:#eaf5f1;stroke:#87b3a9} text{font-size:16px;text-anchor:middle;fill:#122c40;font-weight:600} .px-joint text{font-size:14px;font-weight:500} .px-label{fill:#9c4a12;font-size:15px} circle{fill:#fff6e7;stroke:#be6121;stroke-width:3} .px-edge,.px-close {stroke:#087c72;stroke-width:3;fill:none} .px-close {stroke:#be6121;stroke-dasharray:6 4}</style>
+ <rect x="-12" y="-45" width="500" height="241" fill="white"/><path class="px-edge" d="M78 -9h31"/><text x="155" y="-4" style="font-size:13px">In the tree</text><path class="px-close" d="M255 -9h31"/><text x="353" y="-4" style="font-size:13px">Outside the tree</text>
+ <g>
+<path class="px-edge" d="M68 92H103V38H374M103 92V146H374"></path>
+<path class="px-close" d="M403 56V128"></path>
+<rect height="36" rx="8" width="78" x="4" y="74"></rect>
+<rect height="36" rx="8" width="86" x="165" y="20"></rect>
+<rect height="36" rx="8" width="116" x="345" y="20"></rect>
+<rect height="36" rx="8" width="116" x="345" y="128"></rect>
+<text x="43" y="98">Base</text><text x="208" y="44">Barrel</text><text x="403" y="44">Rod</text>
+<text x="403" y="152">Boom</text>
+<g class="px-joint"><text x="132" y="27">Pin A</text><text x="298" y="27">Slide</text><text x="213" y="135">Pivot O</text></g>
+<circle cx="403" cy="92" r="6"></circle><text class="px-label" x="323" y="98">External pin B</text>
+</g></svg>

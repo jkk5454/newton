@@ -2,3 +2,7 @@
 CHANGELOG.md merge=union
 reports/closed_loop_study/customer-guide.html filter=lfs diff=lfs merge=lfs -text
 reports/closed_loop_study/guide-evidence.zip filter=lfs diff=lfs merge=lfs -text
+reports/closed_loop_study/Closed_Loop_Simulation_and_Control.html filter=lfs diff=lfs merge=lfs -text
+reports/closed_loop_study/Closed_Loop_English_Assets.zip filter=lfs diff=lfs merge=lfs -text
+reports/closed_loop_study/en/media/*.mp4 filter=lfs diff=lfs merge=lfs -text
+reports/closed_loop_study/en/data/*.csv text eol=crlf
